@@ -769,7 +769,10 @@ class OpenMeteoService @Inject constructor(
             ?.split(",")
             ?.mapNotNull {
                 OpenMeteoWeatherModel.getInstance(it)
-            } ?: listOf(OpenMeteoWeatherModel.BEST_MATCH)
+            }
+            // Empty when Open-Meteo removed every model the user had selected
+            ?.ifEmpty { null }
+            ?: listOf(OpenMeteoWeatherModel.BEST_MATCH)
     }
 
     data class WeatherModelStatus(

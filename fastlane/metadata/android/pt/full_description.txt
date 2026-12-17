@@ -39,8 +39,8 @@ Opcionais:
 * Armazenamento (READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE): ajuda a configurar o papel de parede meteorológico dinâmico e/ou os widgets em alguns dispositivos
 * Atalho (EXPAND_STATUS_BAR): permite iniciar a aplicação a partir das Definições rápidas
 
-<b>License</b>
+<b>Licença</b>
 
-* GNU Lesser General Public License v3.0
-* This License does not grant any rights in the trademarks, service marks, or logos of any Contributor.
-* Misrepresentation of the origin of that material is prohibited, and modified versions of such material must be marked in reasonable ways as different from the original version."
+- GNU Lesser General Public License v3.0
+- This License does not grant any rights in the trademarks, service marks, or logos of any Contributor.
+- Misrepresentation of the origin of that material is prohibited, and modified versions of such material must be marked in reasonable ways as different from the original version.

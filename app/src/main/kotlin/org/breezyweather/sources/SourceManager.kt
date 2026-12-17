@@ -518,6 +518,7 @@ class SourceManager @Inject constructor(
             }
 
             SourceFeature.ALERT -> if (BuildConfig.FLAVOR != "freenet") getWeatherSource("accu") else null
+
             SourceFeature.NORMALS -> if (!location.countryCode.equals("CN", ignoreCase = true) &&
                 BuildConfig.FLAVOR != "freenet"
             ) {
@@ -526,7 +527,9 @@ class SourceManager @Inject constructor(
                 null
             }
 
+            // Fork: never default to the geocoder of the device, it skips the Vietnamese ward lookup
             SourceFeature.REVERSE_GEOCODING -> getReverseGeocodingSource("nominatim")
+
             else -> getWeatherSource("openmeteo")
         }
     }
