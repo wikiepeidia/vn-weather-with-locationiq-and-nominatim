@@ -16,7 +16,6 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.animation.ValueAnimator
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -43,6 +42,8 @@ import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.getHour
 import org.breezyweather.common.extensions.is12Hour
+import org.breezyweather.common.extensions.isMotionReduced
+import org.breezyweather.common.extensions.powerManager
 import org.breezyweather.common.options.NotificationTextColor
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
@@ -52,6 +53,7 @@ import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getWeek
 import org.breezyweather.domain.weather.model.isToday
+import org.breezyweather.remoteviews.common.WidgetSizeUtils
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
@@ -68,10 +70,26 @@ class SkyWidgetIMP : AbstractRemoteViewsPresenter() {
         }
 
         fun updateWidgetView(context: Context, location: Location?) {
-            AppWidgetManager.getInstance(context).updateAppWidget(
-                ComponentName(context, WidgetSkyProvider::class.java),
-                buildWeatherWidget(context, location)
-            )
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val provider = ComponentName(context, WidgetSkyProvider::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // The launcher shows the biggest size that fits the space the user gave the widget
+                val views = widgetSizes.associate {
+                    SizeF(it.minWidth, it.minHeight) to buildRemoteViews(context, location, it)
+                }
+                appWidgetManager.updateAppWidget(provider, RemoteViews(views))
+            } else {
+                val density = Resources.getSystem().displayMetrics.density
+                appWidgetManager.getAppWidgetIds(provider).forEach { widgetId ->
+                    appWidgetManager.updateAppWidget(
+                        widgetId,
+                        WidgetSizeUtils.initializeRemoteViews(appWidgetManager, widgetId) {
+                            val size = getSkyWidgetSize(it.widthPx / density, it.heightPx / density)
+                            buildRemoteViews(context, location, size)
+                        }
+                    )
+                }
+            }
         }
     }
 }
@@ -79,7 +97,7 @@ class SkyWidgetIMP : AbstractRemoteViewsPresenter() {
 // Kept out of Widgets.kt, where upstream adds its own codes
 private const val SKY_PENDING_INTENT_CODE_WEATHER = 9001
 
-private class WidgetSize(
+internal class SkyWidgetSize(
     val minWidth: Float,
     val minHeight: Float,
     @field:LayoutRes val layoutId: Int,
@@ -87,40 +105,29 @@ private class WidgetSize(
     val days: Int = 0,
 )
 
-// The launcher shows the closest size that fits the space the user gave the widget
 private val widgetSizes = listOf(
-    WidgetSize(1f, 1f, R.layout.widget_sky_tiny),
-    WidgetSize(150f, 48f, R.layout.widget_sky_strip),
-    WidgetSize(250f, 60f, R.layout.widget_sky_wide),
-    WidgetSize(140f, 156f, R.layout.widget_sky_square),
-    WidgetSize(270f, 162f, R.layout.widget_sky_medium, hours = 5),
-    WidgetSize(330f, 162f, R.layout.widget_sky_medium, hours = 6),
-    WidgetSize(270f, 270f, R.layout.widget_sky_large, hours = 5, days = 3),
-    WidgetSize(330f, 270f, R.layout.widget_sky_large, hours = 6, days = 3),
-    WidgetSize(270f, 310f, R.layout.widget_sky_large, hours = 5, days = 4),
-    WidgetSize(330f, 310f, R.layout.widget_sky_large, hours = 6, days = 4),
-    WidgetSize(270f, 375f, R.layout.widget_sky_large, hours = 5, days = 6),
-    WidgetSize(330f, 375f, R.layout.widget_sky_large, hours = 6, days = 6),
-    WidgetSize(270f, 450f, R.layout.widget_sky_large, hours = 5, days = 8),
-    WidgetSize(330f, 450f, R.layout.widget_sky_large, hours = 6, days = 8)
+    SkyWidgetSize(1f, 1f, R.layout.widget_sky_tiny),
+    SkyWidgetSize(150f, 48f, R.layout.widget_sky_strip),
+    SkyWidgetSize(250f, 60f, R.layout.widget_sky_wide),
+    SkyWidgetSize(140f, 156f, R.layout.widget_sky_square),
+    SkyWidgetSize(270f, 162f, R.layout.widget_sky_medium, hours = 5),
+    SkyWidgetSize(330f, 162f, R.layout.widget_sky_medium, hours = 6),
+    SkyWidgetSize(270f, 270f, R.layout.widget_sky_large, hours = 5, days = 3),
+    SkyWidgetSize(330f, 270f, R.layout.widget_sky_large, hours = 6, days = 3),
+    SkyWidgetSize(270f, 310f, R.layout.widget_sky_large, hours = 5, days = 4),
+    SkyWidgetSize(330f, 310f, R.layout.widget_sky_large, hours = 6, days = 4),
+    SkyWidgetSize(270f, 375f, R.layout.widget_sky_large, hours = 5, days = 6),
+    SkyWidgetSize(330f, 375f, R.layout.widget_sky_large, hours = 6, days = 6),
+    SkyWidgetSize(270f, 450f, R.layout.widget_sky_large, hours = 5, days = 8),
+    SkyWidgetSize(330f, 450f, R.layout.widget_sky_large, hours = 6, days = 8)
 )
 
-private fun buildWeatherWidget(
-    context: Context,
-    location: Location?,
-): RemoteViews = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-    RemoteViews(
-        widgetSizes.associate {
-            SizeF(it.minWidth, it.minHeight) to buildRemoteViews(context, location, it)
-        }
-    )
-} else {
-    buildRemoteViews(
-        context,
-        location,
-        WidgetSize(0f, 0f, R.layout.widget_sky_large, hours = 5, days = 4)
-    )
-}
+/** Same choice as the launcher makes on Android 12+ */
+internal fun getSkyWidgetSize(width: Float, height: Float): SkyWidgetSize = widgetSizes
+    .filter { it.minWidth <= width && it.minHeight <= height }
+    .maxByOrNull { it.minWidth * it.minHeight }
+    // The launcher did not tell the size
+    ?: SkyWidgetSize(0f, 0f, R.layout.widget_sky_large, hours = 5, days = 3)
 
 /** Every color has a light and a dark mode version, see values-night/widget_sky.xml */
 internal enum class Sky(
@@ -263,6 +270,7 @@ private fun RemoteViews.setWeatherIcon(
     @IdRes viewId: Int,
     weatherCode: WeatherCode?,
     isDaylight: Boolean,
+    description: String?,
 ) {
     if (weatherCode == null) {
         setViewVisibility(viewId, View.INVISIBLE)
@@ -279,16 +287,16 @@ private fun RemoteViews.setWeatherIcon(
             NotificationTextColor.LIGHT
         )
     )
+    setContentDescription(viewId, description)
 }
 
 private fun buildRemoteViews(
     context: Context,
     location: Location?,
-    size: WidgetSize,
+    size: SkyWidgetSize,
 ): RemoteViews {
     val views = RemoteViews(context.packageName, size.layoutId)
 
-    // Set before the early return: without weather, refresh is what the user needs most
     views.setOnClickPendingIntent(
         R.id.widget_sky_refresh,
         PendingIntent.getBroadcast(
@@ -301,7 +309,9 @@ private fun buildRemoteViews(
         )
     )
 
-    val weather = location?.weather ?: return views
+    // Without weather, go on anyway: the launcher may reuse the views of the previous update, so clear them
+    val weather = location?.weather
+    val isDaylight = location?.isDaylight ?: true
 
     val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
     fun Temperature?.format(): String? = this?.formatMeasure(
@@ -311,20 +321,20 @@ private fun buildRemoteViews(
         unitWidth = UnitWidth.NARROW
     )
 
-    val weatherCode = weather.current?.weatherCode
-    val sky = getSky(weatherCode, location.isDaylight)
+    val weatherCode = weather?.current?.weatherCode
+    val sky = getSky(weatherCode, isDaylight)
     views.setInt(android.R.id.background, "setBackgroundResource", sky.background)
     views.setTint(context, R.id.widget_sky_hills, sky.hills)
     views.setTint(context, R.id.widget_sky_trees, sky.trees)
     views.setTint(context, R.id.widget_sky_bank, sky.ground)
     views.setTint(context, R.id.widget_sky_ground, sky.ground)
 
-    // The launcher may reuse the views of the previous update
+    // Nothing turns the animations off on its own on Android 7
+    val isStill = context.isMotionReduced || context.powerManager.isPowerSaveMode
     views.removeAllViews(R.id.widget_sky_effect)
-    getSkyEffects(weatherCode, location.isDaylight).forEach { layoutId ->
+    getSkyEffects(weatherCode, isDaylight).forEach { layoutId ->
         val effect = RemoteViews(context.packageName, layoutId)
-        // Off in battery saver too
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) {
+        if (isStill) {
             effect.setInt(R.id.widget_sky_flipper, "setFlipInterval", Int.MAX_VALUE)
         }
         views.addView(R.id.widget_sky_effect, effect)
@@ -342,31 +352,31 @@ private fun buildRemoteViews(
     // Views missing from a smaller layout are skipped by RemoteViews
     views.setWeatherIcon(
         R.id.widget_sky_currentIcon,
-        weather.current?.weatherCode,
-        location.isDaylight
+        weatherCode,
+        isDaylight,
+        weather?.current?.weatherText
     )
-    views.setContentDescription(R.id.widget_sky_currentIcon, weather.current?.weatherText)
-    views.setTextViewText(R.id.widget_sky_city, location.getPlace(context))
+    views.setTextViewText(R.id.widget_sky_city, location?.getPlace(context))
     views.setTextViewText(
         R.id.widget_sky_currentTemperature,
-        weather.current?.temperature?.temperature.format()
+        weather?.current?.temperature?.temperature.format() ?: context.getString(R.string.widget_ellipsis)
     )
-    views.setTextViewText(R.id.widget_sky_weatherText, weather.current?.weatherText)
+    views.setTextViewText(R.id.widget_sky_weatherText, weather?.current?.weatherText)
     views.setTextViewText(
         R.id.widget_sky_highLow,
         listOfNotNull(
-            weather.today?.day?.temperature?.temperature.format(),
-            weather.today?.night?.temperature?.temperature.format()
+            weather?.today?.day?.temperature?.temperature.format(),
+            weather?.today?.night?.temperature?.temperature.format()
         ).joinToString(" / ")
     )
     views.setTextViewText(
         R.id.widget_sky_refreshTime,
-        weather.base.refreshTime?.getFormattedTime(location, context, context.is12Hour)
+        weather?.base?.refreshTime?.getFormattedTime(location, context, context.is12Hour)
     )
 
     views.setTextViewText(
         R.id.widget_sky_aqiOrWind,
-        weather.current?.let { current ->
+        weather?.current?.let { current ->
             if (current.airQuality?.isIndexValid == true) {
                 context.getString(R.string.widget_sky_air) +
                     " ${current.airQuality!!.getIndex()} – ${current.airQuality!!.getName(context)}"
@@ -383,7 +393,7 @@ private fun buildRemoteViews(
 
     if (size.hours > 0) {
         views.removeAllViews(R.id.widget_sky_hours)
-        weather.nextHourlyForecast.take(size.hours).forEach { hourly ->
+        weather?.nextHourlyForecast?.take(size.hours)?.forEach { hourly ->
             views.addView(
                 R.id.widget_sky_hours,
                 RemoteViews(context.packageName, R.layout.widget_sky_item_hour).apply {
@@ -391,7 +401,8 @@ private fun buildRemoteViews(
                     setWeatherIcon(
                         R.id.widget_sky_hourIcon,
                         hourly.weatherCode,
-                        hourly.isDaylight
+                        hourly.isDaylight,
+                        hourly.weatherText
                     )
                     setTextViewText(
                         R.id.widget_sky_hourTemperature,
@@ -404,7 +415,7 @@ private fun buildRemoteViews(
 
     if (size.days > 0) {
         views.removeAllViews(R.id.widget_sky_days)
-        weather.dailyForecastStartingToday.take(size.days).forEach { daily ->
+        weather?.dailyForecastStartingToday?.take(size.days)?.forEach { daily ->
             views.addView(
                 R.id.widget_sky_days,
                 RemoteViews(context.packageName, R.layout.widget_sky_item_day).apply {
@@ -416,14 +427,25 @@ private fun buildRemoteViews(
                             daily.getWeek(location, context)
                         }
                     )
-                    setWeatherIcon(R.id.widget_sky_dayIcon, daily.day?.weatherCode, true)
+                    // Only described when the text next to it is missing
+                    setWeatherIcon(
+                        R.id.widget_sky_dayIcon,
+                        daily.day?.weatherCode,
+                        true,
+                        if (isNarrow) daily.day?.weatherText else null
+                    )
                     // No room for more than a few letters: leave it to the icon
                     setTextViewText(R.id.widget_sky_dayText, if (isNarrow) null else daily.day?.weatherText)
                     setTextViewText(
                         R.id.widget_sky_rainChance,
                         daily.day?.precipitationProbability?.total?.takeIf { it.inPercent > 0 }?.formatPercent(context)
                     )
-                    setWeatherIcon(R.id.widget_sky_nightIcon, daily.night?.weatherCode, false)
+                    setWeatherIcon(
+                        R.id.widget_sky_nightIcon,
+                        daily.night?.weatherCode,
+                        false,
+                        daily.night?.weatherText
+                    )
                     setTextViewText(
                         R.id.widget_sky_dayTemperature,
                         daily.day?.temperature?.temperature.format()
