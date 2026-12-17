@@ -92,6 +92,7 @@ import org.breezyweather.remoteviews.presenters.HourlyTrendWidgetIMP
 import org.breezyweather.remoteviews.presenters.MaterialYouCurrentWidgetIMP
 import org.breezyweather.remoteviews.presenters.MaterialYouForecastWidgetIMP
 import org.breezyweather.remoteviews.presenters.MultiCityWidgetIMP
+import org.breezyweather.remoteviews.presenters.SkyWidgetIMP
 import org.breezyweather.remoteviews.presenters.TextWidgetIMP
 import org.breezyweather.remoteviews.presenters.WeekWidgetIMP
 import org.breezyweather.remoteviews.presenters.notification.WidgetNotificationIMP
@@ -1104,6 +1105,9 @@ class RefreshHelper @Inject constructor(
         }
         if (HourlyTrendWidgetIMP.isInUse(context)) {
             HourlyTrendWidgetIMP.updateWidgetView(context, locationList[0])
+        }
+        if (SkyWidgetIMP.isEnabled(context)) {
+            SkyWidgetIMP.updateWidgetView(context, locationList[0])
         }
         if (MaterialYouForecastWidgetIMP.isEnabled(context)) {
             MaterialYouForecastWidgetIMP.updateWidgetView(context, locationList[0])

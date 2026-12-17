@@ -76,3 +76,16 @@ Before completing any code modification task, verify:
 - Generate docs: `npx gitnexus wiki`
 
 <!-- gitnexus:end -->
+
+# Weather VN fork: what must survive
+
+Hobby fork of Breezy Weather. Upstream is merged regularly, so keep the fork's changes few and separate. Must keep:
+
+| Feature | Details |
+|---|---|
+| Vietnamese ward lookup (LocationIQ + Nominatim), default for new locations | `vn-geocoding` skill |
+| Background update watchdog for Samsung and Xiaomi | `watchdog` skill |
+| Sky widget, separate from upstream's Material You widgets | `sky-widget` skill |
+| Own name and `applicationId`, no Breezy branding | `fork-maintenance` skill |
+
+Skills are in `.claude/skills/<name>/SKILL.md`. Passing unit tests do not prove that the app starts: **launch the APK on the emulator (`android-emulator` skill) before giving it to the owner.**

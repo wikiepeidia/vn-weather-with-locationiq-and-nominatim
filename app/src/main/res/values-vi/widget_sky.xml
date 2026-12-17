@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <string name="widget_sky">Bầu trời – Dự báo</string>
+    <string name="widget_sky_air" tools:ignore="ExtraTranslation">Không khí</string>
+
+</resources>

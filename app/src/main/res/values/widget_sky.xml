@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sky widget of the Weather VN fork, kept apart so upstream merges stay clean -->
+<resources>
+
+    <string name="widget_sky">Sky – Forecast</string>
+    <string name="widget_sky_air" translatable="false">@string/air_quality_index_short</string>
+
+    <!-- Light mode: vivid rather than pale, so that white text works. Every sky, hill, tree and ground keeps at least 4.5:1 contrast with the text -->
+    <color name="widget_sky_text">#FFFFFF</color>
+    <color name="widget_sky_text_secondary">#F0F7FF</color>
+    <color name="widget_sky_text_low">#BFFFFFFF</color>
+    <color name="widget_sky_rain_chance">#DCEEFF</color>
+    <color name="widget_sky_cloud">#24FFFFFF</color>
+    <color name="widget_sky_bird">#D9FFFFFF</color>
+    <color name="widget_sky_star">#FFFFFFFF</color>
+    <color name="widget_sky_rain">#99D6ECFF</color>
+    <color name="widget_sky_snow">#E6FFFFFF</color>
+    <color name="widget_sky_hail">#E6E6F2FF</color>
+    <color name="widget_sky_bolt">#FFFFE082</color>
+    <color name="widget_sky_wind">#80FFFFFF</color>
+    <color name="widget_sky_leaf">#E6C4F29A</color>
+    <color name="widget_sky_fog">#26FFFFFF</color>
+    <color name="widget_sky_dust">#33FFE2B0</color>
+    <color name="widget_sky_button">#29000000</color>
+    <color name="widget_sky_ripple">#66FFFFFF</color>
+    <color name="widget_sky_divider">#40FFFFFF</color>
+
+    <color name="widget_sky_clear_day_top">#0C5EB4</color>
+    <color name="widget_sky_clear_day_horizon">#2373B7</color>
+    <color name="widget_sky_clear_day_hills">#1C7A93</color>
+    <color name="widget_sky_clear_day_trees">#1C7038</color>
+    <color name="widget_sky_clear_day_ground">#277A36</color>
+
+    <color name="widget_sky_cloudy_day_top">#335F94</color>
+    <color name="widget_sky_cloudy_day_horizon">#4473A6</color>
+    <color name="widget_sky_cloudy_day_hills">#3C758E</color>
+    <color name="widget_sky_cloudy_day_trees">#2A5E3A</color>
+    <color name="widget_sky_cloudy_day_ground">#367342</color>
+
+    <color name="widget_sky_rain_day_top">#1A60AA</color>
+    <color name="widget_sky_rain_day_horizon">#2A70B3</color>
+    <color name="widget_sky_rain_day_hills">#247596</color>
+    <color name="widget_sky_rain_day_trees">#17604A</color>
+    <color name="widget_sky_rain_day_ground">#1C785E</color>
+
+    <color name="widget_sky_snow_day_top">#225BAF</color>
+    <color name="widget_sky_snow_day_horizon">#346FBD</color>
+    <color name="widget_sky_snow_day_hills">#366FB4</color>
+    <color name="widget_sky_snow_day_trees">#28589C</color>
+    <color name="widget_sky_snow_day_ground">#326BB6</color>
+
+    <color name="widget_sky_storm_day_top">#5B4BB0</color>
+    <color name="widget_sky_storm_day_horizon">#7060B7</color>
+    <color name="widget_sky_storm_day_hills">#6C5CBC</color>
+    <color name="widget_sky_storm_day_trees">#3D3182</color>
+    <color name="widget_sky_storm_day_ground">#5A4AA6</color>
+
+    <color name="widget_sky_fog_day_top">#385E71</color>
+    <color name="widget_sky_fog_day_horizon">#4C7684</color>
+    <color name="widget_sky_fog_day_hills">#47757F</color>
+    <color name="widget_sky_fog_day_trees">#345A50</color>
+    <color name="widget_sky_fog_day_ground">#3F7366</color>
+
+    <color name="widget_sky_haze_day_top">#9C4108</color>
+    <color name="widget_sky_haze_day_horizon">#B4530C</color>
+    <color name="widget_sky_haze_day_hills">#A95A17</color>
+    <color name="widget_sky_haze_day_trees">#74400C</color>
+    <color name="widget_sky_haze_day_ground">#965C0E</color>
+
+    <color name="widget_sky_wind_day_top">#00687F</color>
+    <color name="widget_sky_wind_day_horizon">#0A7C8C</color>
+    <color name="widget_sky_wind_day_hills">#0F797E</color>
+    <color name="widget_sky_wind_day_trees">#0E6A3C</color>
+    <color name="widget_sky_wind_day_ground">#1C7A3C</color>
+
+    <color name="widget_sky_clear_night_top">#5244C0</color>
+    <color name="widget_sky_clear_night_horizon">#A35186</color>
+    <color name="widget_sky_clear_night_hills">#8A55B0</color>
+    <color name="widget_sky_clear_night_trees">#523482</color>
+    <color name="widget_sky_clear_night_ground">#75489A</color>
+
+    <color name="widget_sky_cloudy_night_top">#4454A0</color>
+    <color name="widget_sky_cloudy_night_horizon">#5B6AB3</color>
+    <color name="widget_sky_cloudy_night_hills">#5664A8</color>
+    <color name="widget_sky_cloudy_night_trees">#36437C</color>
+    <color name="widget_sky_cloudy_night_ground">#4A58A0</color>
+
+    <color name="widget_sky_rain_night_top">#2A50A4</color>
+    <color name="widget_sky_rain_night_horizon">#4068BE</color>
+    <color name="widget_sky_rain_night_hills">#3A62A8</color>
+    <color name="widget_sky_rain_night_trees">#1F4474</color>
+    <color name="widget_sky_rain_night_ground">#2E5E90</color>
+
+    <color name="widget_sky_snow_night_top">#3A54BC</color>
+    <color name="widget_sky_snow_night_horizon">#4D68CC</color>
+    <color name="widget_sky_snow_night_hills">#4C68C4</color>
+    <color name="widget_sky_snow_night_trees">#33499A</color>
+    <color name="widget_sky_snow_night_ground">#425CB8</color>
+
+    <color name="widget_sky_fog_night_top">#465A84</color>
+    <color name="widget_sky_fog_night_horizon">#5C709A</color>
+    <color name="widget_sky_fog_night_hills">#52668C</color>
+    <color name="widget_sky_fog_night_trees">#384868</color>
+    <color name="widget_sky_fog_night_ground">#4A5C80</color>
+
+    <style name="widget_sky_text">
+        <item name="android:textColor">@color/widget_sky_text</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:shadowColor">#59000000</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">3</item>
+    </style>
+
+    <style name="widget_sky_text.Low">
+        <item name="android:textColor">@color/widget_sky_text_low</item>
+    </style>
+
+    <style name="widget_sky_text.Secondary">
+        <item name="android:textColor">@color/widget_sky_text_secondary</item>
+    </style>
+
+</resources>
