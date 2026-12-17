@@ -116,7 +116,7 @@ class BmkgService @Inject constructor(
         }
 
         val forecast = if (SourceFeature.FORECAST in requestedFeatures) {
-            val apiKey = apiKeyCache ?: getApiKeyOrDefault()
+            val apiKey = getApiKeyOrDefault()
             if (apiKey.isNotEmpty()) {
                 mApi.getForecast(
                     referer = BMKG_BASE_URL,
@@ -589,7 +589,7 @@ class BmkgService @Inject constructor(
         get() = config.getString("apikey", null) ?: ""
 
     private fun getApiKeyOrDefault(): String {
-        return apikey.ifEmpty { BuildConfig.BMKG_KEY }
+        return apikey.ifEmpty { apiKeyCache ?: BuildConfig.BMKG_KEY }
     }
 
     // Always true, as we will filter depending on the feature requested

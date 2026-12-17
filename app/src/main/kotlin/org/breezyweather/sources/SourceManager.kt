@@ -527,13 +527,8 @@ class SourceManager @Inject constructor(
                 null
             }
 
-            SourceFeature.REVERSE_GEOCODING -> if (BuildConfig.FLAVOR != "freenet") {
-                getReverseGeocodingSource("nativegeocoder")?.let {
-                    if (it.isFeatureSupportedForLocation(Location(), SourceFeature.REVERSE_GEOCODING)) it else null
-                } ?: getReverseGeocodingSource("nominatim")
-            } else {
-                getReverseGeocodingSource("nominatim")
-            }
+            // Fork: never default to the geocoder of the device, it skips the Vietnamese ward lookup
+            SourceFeature.REVERSE_GEOCODING -> getReverseGeocodingSource("nominatim")
 
             else -> getWeatherSource("openmeteo")
         }

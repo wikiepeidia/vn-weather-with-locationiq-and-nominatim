@@ -41,7 +41,6 @@ import org.breezyweather.common.extensions.code
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.getCountryName
 import org.breezyweather.common.extensions.getIsoFormattedDate
-import org.breezyweather.common.extensions.minus
 import org.breezyweather.common.extensions.toDate
 import org.breezyweather.common.extensions.toDateNoHour
 import org.breezyweather.common.source.HttpSource
@@ -54,7 +53,6 @@ import org.breezyweather.sources.geosphereat.json.GeoSphereAtWarningsResult
 import org.breezyweather.unit.pollutant.PollutantConcentration.Companion.microgramsPerCubicMeter
 import org.breezyweather.unit.precipitation.Precipitation.Companion.millimeters
 import org.breezyweather.unit.pressure.Pressure.Companion.pascals
-import org.breezyweather.unit.ratio.Ratio.Companion.fraction
 import org.breezyweather.unit.ratio.Ratio.Companion.percent
 import org.breezyweather.unit.speed.Speed.Companion.metersPerSecond
 import org.breezyweather.unit.temperature.Temperature.Companion.celsius
@@ -337,13 +335,10 @@ class GeoSphereAtService @Inject constructor(
                 ),
                 precipitation = Precipitation(
                     total = hourlyResult.features[0].properties!!.parameters!!.tp?.data?.getOrNull(i)
-                        .minus(hourlyResult.features[0].properties!!.parameters!!.tp?.data?.getOrNull(i - 1))
                         ?.millimeters,
                     rain = hourlyResult.features[0].properties!!.parameters!!.rain?.data?.getOrNull(i)
-                        .minus(hourlyResult.features[0].properties!!.parameters!!.rain?.data?.getOrNull(i - 1))
                         ?.millimeters,
                     snow = hourlyResult.features[0].properties!!.parameters!!.sf?.data?.getOrNull(i)
-                        .minus(hourlyResult.features[0].properties!!.parameters!!.sf?.data?.getOrNull(i - 1))
                         ?.millimeters
                 ),
                 wind = if (windSpeed != null) {
@@ -358,7 +353,7 @@ class GeoSphereAtService @Inject constructor(
                 },
                 relativeHumidity = hourlyResult.features[0].properties!!.parameters!!.rh2?.data?.getOrNull(i)?.percent,
                 pressure = hourlyResult.features[0].properties!!.parameters!!.msl?.data?.getOrNull(i)?.pascals,
-                cloudCover = hourlyResult.features[0].properties!!.parameters!!.tcc?.data?.getOrNull(i)?.fraction
+                cloudCover = hourlyResult.features[0].properties!!.parameters!!.tcc?.data?.getOrNull(i)?.percent
             )
         }
     }
@@ -445,7 +440,7 @@ class GeoSphereAtService @Inject constructor(
         private const val GEOSPHERE_AT_BASE_URL = "https://dataset.api.hub.geosphere.at/"
         private const val GEOSPHERE_AT_WARNINGS_BASE_URL = "https://warnungen.zamg.at/wsapp/api/"
 
-        val hourlyBbox = LatLngBounds.parse(west = 5.49, south = 42.98, east = 22.1, north = 51.82)
+        val hourlyBbox = LatLngBounds.parse(west = 5.49, south = 43.0, east = 22.1, north = 51.5)
         val airQuality3KmBbox = LatLngBounds.parse(west = 2.86, south = 40.91, east = 23.74, north = 53.75)
         val airQuality9KmBbox = LatLngBounds.parse(west = -53.73, south = 15.59, east = 80.33, north = 74.39)
         val nowcastBbox = LatLngBounds.parse(west = 8.1, south = 45.5, east = 17.74, north = 49.48)
