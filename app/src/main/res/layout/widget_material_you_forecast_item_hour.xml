@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/widget_material_you_forecast_hour"
+        style="@style/widget_sky_text.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        tools:text="9:00" />
+
+    <ImageView
+        android:id="@+id/widget_material_you_forecast_hourIcon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginVertical="3dp"
+        android:src="@drawable/weather_cloudy"
+        tools:ignore="ContentDescription" />
+
+    <TextView
+        android:id="@+id/widget_material_you_forecast_hourTemperature"
+        style="@style/widget_sky_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textStyle="bold"
+        android:textSize="13sp"
+        tools:text="27°" />
+
+</LinearLayout>

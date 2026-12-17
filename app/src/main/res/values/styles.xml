@@ -291,6 +291,17 @@
         <item name="android:textColor">@color/colorTextTitle</item>
     </style>
 
+    <style name="widget_sky_text">
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="widget_sky_text.Secondary">
+        <item name="android:textColor">#DCE7F5</item>
+    </style>
+
     <!-- progress bar. -->
     <style name="widget_progress">
         <item name="android:layout_width">@dimen/widget_small_weather_icon_size</item>

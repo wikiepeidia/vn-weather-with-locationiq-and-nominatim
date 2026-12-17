@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@android:style/Widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_sky_cloudy_day"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="14dp"
+    android:paddingEnd="6dp"
+    android:theme="@style/BreezyWeatherAndroidSWidget">
+
+    <ImageView
+        android:id="@+id/widget_material_you_forecast_currentIcon"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:src="@drawable/weather_cloudy"
+        tools:ignore="ContentDescription" />
+
+    <TextView
+        android:id="@+id/widget_material_you_forecast_currentTemperature"
+        style="@style/widget_sky_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-light"
+        android:layout_marginStart="8dp"
+        android:text="@string/widget_ellipsis"
+        android:textSize="34sp"
+        tools:text="27°" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_material_you_forecast_city"
+            style="@style/widget_sky_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            tools:text="Quận 1" />
+
+        <TextView
+            android:id="@+id/widget_material_you_forecast_weatherText"
+            style="@style/widget_sky_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            tools:text="Mostly cloudy" />
+
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_material_you_forecast_refresh"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/widget_sky_refresh"
+        android:contentDescription="@string/action_refresh"
+        android:padding="14dp"
+        android:src="@drawable/ic_sync"
+        android:tint="@android:color/white" />
+
+</LinearLayout>

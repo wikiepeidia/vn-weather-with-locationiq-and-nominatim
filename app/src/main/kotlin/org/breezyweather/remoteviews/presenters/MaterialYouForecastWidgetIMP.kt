@@ -16,25 +16,31 @@
 
 package org.breezyweather.remoteviews.presenters
 
-import android.content.Intent
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.DrawableRes
+import androidx.annotation.IdRes
 import androidx.annotation.LayoutRes
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.R
 import org.breezyweather.background.receiver.widget.WidgetMaterialYouForecastProvider
 import org.breezyweather.common.extensions.formatMeasure
+import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.getHour
+import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.options.NotificationTextColor
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.domain.weather.model.getIndex
 import org.breezyweather.domain.weather.model.getName
 import org.breezyweather.domain.weather.model.getShortDescription
 import org.breezyweather.domain.weather.model.getWeek
@@ -43,6 +49,7 @@ import org.breezyweather.remoteviews.Widgets
 import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.unit.formatting.UnitWidth
+import org.breezyweather.unit.temperature.Temperature
 
 class MaterialYouForecastWidgetIMP : AbstractRemoteViewsPresenter() {
 
@@ -63,314 +70,117 @@ class MaterialYouForecastWidgetIMP : AbstractRemoteViewsPresenter() {
     }
 }
 
+private class WidgetSize(
+    val minWidth: Float,
+    val minHeight: Float,
+    @field:LayoutRes val layoutId: Int,
+    val hours: Int = 0,
+    val days: Int = 0,
+)
+
+// The launcher shows the closest size that fits the space the user gave the widget
+private val widgetSizes = listOf(
+    WidgetSize(1f, 1f, R.layout.widget_material_you_forecast_tiny),
+    WidgetSize(150f, 48f, R.layout.widget_material_you_forecast_strip),
+    WidgetSize(250f, 60f, R.layout.widget_material_you_forecast_wide),
+    WidgetSize(140f, 156f, R.layout.widget_material_you_forecast_square),
+    WidgetSize(270f, 162f, R.layout.widget_material_you_forecast_medium, hours = 5),
+    WidgetSize(330f, 162f, R.layout.widget_material_you_forecast_medium, hours = 6),
+    WidgetSize(270f, 280f, R.layout.widget_material_you_forecast_large, hours = 5, days = 4),
+    WidgetSize(330f, 280f, R.layout.widget_material_you_forecast_large, hours = 6, days = 4),
+    WidgetSize(270f, 360f, R.layout.widget_material_you_forecast_large, hours = 5, days = 6),
+    WidgetSize(330f, 360f, R.layout.widget_material_you_forecast_large, hours = 6, days = 6)
+)
+
 private fun buildWeatherWidget(
     context: Context,
     location: Location?,
 ): RemoteViews = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
     RemoteViews(
-        mapOf(
-            SizeF(1.0f, 1.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_1x1
-            ),
-            SizeF(120.0f, 120.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_2x1
-            ),
-            SizeF(156.0f, 156.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_2x2
-            ),
-            SizeF(192.0f, 98.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_3x1
-            ),
-            SizeF(148.0f, 198.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_3x2
-            ),
-            SizeF(256.0f, 100.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_4x1
-            ),
-            SizeF(256.0f, 198.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_4x2
-            ),
-            SizeF(256.0f, 312.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_4x3
-            ),
-            SizeF(298.0f, 198.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_5x2
-            ),
-            SizeF(298.0f, 312.0f) to buildRemoteViews(
-                context,
-                location,
-                R.layout.widget_material_you_forecast_5x3
-            )
-        )
+        widgetSizes.associate {
+            SizeF(it.minWidth, it.minHeight) to buildRemoteViews(context, location, it)
+        }
     )
 } else {
-    buildRemoteViews(context, location, R.layout.widget_material_you_forecast_4x3)
+    buildRemoteViews(
+        context,
+        location,
+        WidgetSize(0f, 0f, R.layout.widget_material_you_forecast_large, hours = 5, days = 4)
+    )
+}
+
+@DrawableRes
+internal fun getSkyBackground(weatherCode: WeatherCode?, isDaylight: Boolean): Int = when (weatherCode) {
+    WeatherCode.THUNDER, WeatherCode.THUNDERSTORM -> R.drawable.widget_sky_storm
+    WeatherCode.CLEAR -> if (isDaylight) R.drawable.widget_sky_clear_day else R.drawable.widget_sky_clear_night
+    else -> when {
+        !isDaylight -> R.drawable.widget_sky_cloudy_night
+        weatherCode == WeatherCode.PARTLY_CLOUDY -> R.drawable.widget_sky_clear_day
+        weatherCode == WeatherCode.RAIN -> R.drawable.widget_sky_rain_day
+        weatherCode == WeatherCode.SNOW ||
+            weatherCode == WeatherCode.SLEET ||
+            weatherCode == WeatherCode.HAIL -> R.drawable.widget_sky_snow_day
+        else -> R.drawable.widget_sky_cloudy_day
+    }
+}
+
+private fun RemoteViews.setWeatherIcon(
+    @IdRes viewId: Int,
+    weatherCode: WeatherCode?,
+    isDaylight: Boolean,
+) {
+    if (weatherCode == null) {
+        setViewVisibility(viewId, View.INVISIBLE)
+        return
+    }
+    setViewVisibility(viewId, View.VISIBLE)
+    setImageViewUri(
+        viewId,
+        ResourceHelper.getWidgetNotificationIconUri(
+            ResourcesProviderFactory.newInstance,
+            weatherCode,
+            isDaylight,
+            false,
+            NotificationTextColor.LIGHT
+        )
+    )
 }
 
 private fun buildRemoteViews(
     context: Context,
     location: Location?,
-    @LayoutRes layoutId: Int,
+    size: WidgetSize,
 ): RemoteViews {
-    val views = RemoteViews(context.packageName, layoutId)
+    val views = RemoteViews(context.packageName, size.layoutId)
+
+    // Set before the early return: without weather, refresh is what the user needs most
+    views.setOnClickPendingIntent(
+        R.id.widget_material_you_forecast_refresh,
+        PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, WidgetMaterialYouForecastProvider::class.java).apply {
+                action = "org.breezyweather.widget.ACTION_REFRESH_WEATHER"
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    )
 
     val weather = location?.weather ?: return views
-    val dayTime = location.isDaylight
 
-    val provider = ResourcesProviderFactory.newInstance
     val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
-
-    views.setTextViewText(
-        R.id.widget_material_you_forecast_city,
-        location.getPlace(context)
+    fun Temperature?.format(): String? = this?.formatMeasure(
+        context,
+        temperatureUnit,
+        valueWidth = UnitWidth.NARROW,
+        unitWidth = UnitWidth.NARROW
     )
 
-    // current.
-    weather.current?.weatherCode?.let {
-        views.setViewVisibility(R.id.widget_material_you_forecast_currentIcon, View.VISIBLE)
-        views.setImageViewUri(
-            R.id.widget_material_you_forecast_currentIcon,
-            ResourceHelper.getWidgetNotificationIconUri(
-                provider,
-                it,
-                dayTime,
-                false,
-                NotificationTextColor.LIGHT
-            )
-        )
-    } ?: views.setViewVisibility(R.id.widget_material_you_forecast_currentIcon, View.INVISIBLE)
-
-    views.apply {
-        setTextViewText(
-            R.id.widget_material_you_forecast_currentTemperature,
-            weather.current?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            )
-        )
-        setTextViewText(
-            R.id.widget_material_you_forecast_daytimeTemperature,
-            weather.today?.day?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            )
-        )
-        setTextViewText(
-            R.id.widget_material_you_forecast_nighttimeTemperature,
-            weather.today?.night?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            )
-        )
-        setTextViewText(
-            R.id.widget_material_you_forecast_weatherText,
-            weather.current?.weatherText
-        )
-    }
-
-    views.setTextViewText(
-        R.id.widget_material_you_forecast_aqiOrWind,
-        weather.current?.let { current ->
-            if (current.airQuality?.isIndexValid == true) {
-                context.getString(R.string.air_quality) + " – " + current.airQuality!!.getName(context)
-            } else {
-                current.wind?.let { wind ->
-                    wind.getShortDescription(context)?.let {
-                        context.getString(R.string.wind) + " – " + it
-                    }
-                }
-            }
-        }
+    views.setInt(
+        android.R.id.background,
+        "setBackgroundResource",
+        getSkyBackground(weather.current?.weatherCode, location.isDaylight)
     )
-
-    // Hourly
-    val hourlyIds = arrayOf(
-        arrayOf(
-            R.id.widget_material_you_forecast_hour_1,
-            R.id.widget_material_you_forecast_hourlyIcon_1,
-            R.id.widget_material_you_forecast_hourlyTemperature_1
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_hour_2,
-            R.id.widget_material_you_forecast_hourlyIcon_2,
-            R.id.widget_material_you_forecast_hourlyTemperature_2
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_hour_3,
-            R.id.widget_material_you_forecast_hourlyIcon_3,
-            R.id.widget_material_you_forecast_hourlyTemperature_3
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_hour_4,
-            R.id.widget_material_you_forecast_hourlyIcon_4,
-            R.id.widget_material_you_forecast_hourlyTemperature_4
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_hour_5,
-            R.id.widget_material_you_forecast_hourlyIcon_5,
-            R.id.widget_material_you_forecast_hourlyTemperature_5
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_hour_6,
-            R.id.widget_material_you_forecast_hourlyIcon_6,
-            R.id.widget_material_you_forecast_hourlyTemperature_6
-        )
-    )
-    // Loop through next 6 hours
-    hourlyIds.forEachIndexed { i, hourlyId ->
-        views.setTextViewText(hourlyId[0], weather.nextHourlyForecast.getOrNull(i)?.date?.getHour(location, context))
-        weather.nextHourlyForecast.getOrNull(i)?.weatherCode?.let {
-            views.setViewVisibility(hourlyId[1], View.VISIBLE)
-            views.setImageViewUri(
-                hourlyId[1],
-                ResourceHelper.getWidgetNotificationIconUri(
-                    provider,
-                    it,
-                    weather.nextHourlyForecast[i].isDaylight,
-                    false,
-                    NotificationTextColor.LIGHT
-                )
-            )
-        } ?: views.setViewVisibility(hourlyId[1], View.INVISIBLE)
-        views.setTextViewText(
-            hourlyId[2],
-            weather.nextHourlyForecast.getOrNull(i)?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            )
-        )
-    }
-
-    // Daily
-    val dailyIds = arrayOf(
-        arrayOf(
-            R.id.widget_material_you_forecast_week_1,
-            R.id.widget_material_you_forecast_dayIcon_1,
-            R.id.widget_material_you_forecast_dayTemperature_1,
-            R.id.widget_material_you_forecast_nightTemperature_1,
-            R.id.widget_material_you_forecast_nightIcon_1
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_week_2,
-            R.id.widget_material_you_forecast_dayIcon_2,
-            R.id.widget_material_you_forecast_dayTemperature_2,
-            R.id.widget_material_you_forecast_nightTemperature_2,
-            R.id.widget_material_you_forecast_nightIcon_2
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_week_3,
-            R.id.widget_material_you_forecast_dayIcon_3,
-            R.id.widget_material_you_forecast_dayTemperature_3,
-            R.id.widget_material_you_forecast_nightTemperature_3,
-            R.id.widget_material_you_forecast_nightIcon_3
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_week_4,
-            R.id.widget_material_you_forecast_dayIcon_4,
-            R.id.widget_material_you_forecast_dayTemperature_4,
-            R.id.widget_material_you_forecast_nightTemperature_4,
-            R.id.widget_material_you_forecast_nightIcon_4
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_week_5,
-            R.id.widget_material_you_forecast_dayIcon_5,
-            R.id.widget_material_you_forecast_dayTemperature_5,
-            R.id.widget_material_you_forecast_nightTemperature_5,
-            R.id.widget_material_you_forecast_nightIcon_5
-        ),
-        arrayOf(
-            R.id.widget_material_you_forecast_week_6,
-            R.id.widget_material_you_forecast_dayIcon_6,
-            R.id.widget_material_you_forecast_dayTemperature_6,
-            R.id.widget_material_you_forecast_nightTemperature_6,
-            R.id.widget_material_you_forecast_nightIcon_6
-        )
-    )
-    // Loop through 6 first days
-    dailyIds.forEachIndexed { i, dailyId ->
-        weather.dailyForecastStartingToday.getOrNull(i)?.let {
-            views.setTextViewText(
-                dailyId[0],
-                if (it.isToday(location)) {
-                    context.getString(R.string.daily_today_short)
-                } else {
-                    it.getWeek(location, context)
-                }
-            )
-        } ?: views.setTextViewText(dailyId[0], null)
-        weather.dailyForecastStartingToday.getOrNull(i)?.day?.weatherCode?.let {
-            views.setViewVisibility(dailyId[1], View.VISIBLE)
-            views.setImageViewUri(
-                dailyId[1],
-                ResourceHelper.getWidgetNotificationIconUri(
-                    provider,
-                    it,
-                    dayTime = true,
-                    minimal = false,
-                    NotificationTextColor.LIGHT
-                )
-            )
-        } ?: views.setViewVisibility(dailyId[1], View.INVISIBLE)
-        views.setTextViewText(
-            dailyId[2],
-            weather.dailyForecastStartingToday.getOrNull(i)?.day?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            )
-        )
-        views.setTextViewText(
-            dailyId[3],
-            weather.dailyForecastStartingToday.getOrNull(i)?.night?.temperature?.temperature?.formatMeasure(
-                context,
-                temperatureUnit,
-                valueWidth = UnitWidth.NARROW,
-                unitWidth = UnitWidth.NARROW
-            )
-        )
-        weather.dailyForecastStartingToday.getOrNull(i)?.night?.weatherCode?.let {
-            views.setViewVisibility(dailyId[4], View.VISIBLE)
-            views.setImageViewUri(
-                dailyId[4],
-                ResourceHelper.getWidgetNotificationIconUri(
-                    provider,
-                    it,
-                    dayTime = false,
-                    minimal = false,
-                    NotificationTextColor.LIGHT
-                )
-            )
-        } ?: views.setViewVisibility(dailyId[4], View.INVISIBLE)
-    }
-
-    // pending intent.
     views.setOnClickPendingIntent(
         android.R.id.background,
         AbstractRemoteViewsPresenter.getWeatherPendingIntent(
@@ -380,20 +190,93 @@ private fun buildRemoteViews(
         )
     )
 
-    // refresh intent
-    val refreshIntent = Intent(context, WidgetMaterialYouForecastProvider::class.java).apply {
-        action = "org.breezyweather.widget.ACTION_REFRESH_WEATHER"
+    // Views missing from a smaller layout are skipped by RemoteViews
+    views.setWeatherIcon(
+        R.id.widget_material_you_forecast_currentIcon,
+        weather.current?.weatherCode,
+        location.isDaylight
+    )
+    views.setContentDescription(R.id.widget_material_you_forecast_currentIcon, weather.current?.weatherText)
+    views.setTextViewText(R.id.widget_material_you_forecast_city, location.getPlace(context))
+    views.setTextViewText(
+        R.id.widget_material_you_forecast_currentTemperature,
+        weather.current?.temperature?.temperature.format()
+    )
+    views.setTextViewText(R.id.widget_material_you_forecast_weatherText, weather.current?.weatherText)
+    views.setTextViewText(
+        R.id.widget_material_you_forecast_highLow,
+        listOfNotNull(
+            weather.today?.day?.temperature?.temperature.format(),
+            weather.today?.night?.temperature?.temperature.format()
+        ).joinToString(" / ")
+    )
+    views.setTextViewText(
+        R.id.widget_material_you_forecast_refreshTime,
+        weather.base.refreshTime?.getFormattedTime(location, context, context.is12Hour)
+    )
+
+    views.setTextViewText(
+        R.id.widget_material_you_forecast_aqiOrWind,
+        weather.current?.let { current ->
+            if (current.airQuality?.isIndexValid == true) {
+                context.getString(R.string.air_quality_index_short) +
+                    " ${current.airQuality!!.getIndex()} – ${current.airQuality!!.getName(context)}"
+            } else {
+                current.wind?.getShortDescription(context)
+            }
+        }
+    )
+
+    if (size.hours > 0) {
+        // The launcher may reuse the views of the previous update
+        views.removeAllViews(R.id.widget_material_you_forecast_hours)
+        weather.nextHourlyForecast.take(size.hours).forEach { hourly ->
+            views.addView(
+                R.id.widget_material_you_forecast_hours,
+                RemoteViews(context.packageName, R.layout.widget_material_you_forecast_item_hour).apply {
+                    setTextViewText(R.id.widget_material_you_forecast_hour, hourly.date.getHour(location, context))
+                    setWeatherIcon(
+                        R.id.widget_material_you_forecast_hourIcon,
+                        hourly.weatherCode,
+                        hourly.isDaylight
+                    )
+                    setTextViewText(
+                        R.id.widget_material_you_forecast_hourTemperature,
+                        hourly.temperature?.temperature.format()
+                    )
+                }
+            )
+        }
     }
-    val refreshPendingIntent = PendingIntent.getBroadcast(
-        context,
-        0,
-        refreshIntent,
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    )
-    views.setOnClickPendingIntent(
-        R.id.widget_material_you_forecast_refresh,
-        refreshPendingIntent
-    )
+
+    if (size.days > 0) {
+        views.removeAllViews(R.id.widget_material_you_forecast_days)
+        weather.dailyForecastStartingToday.take(size.days).forEach { daily ->
+            views.addView(
+                R.id.widget_material_you_forecast_days,
+                RemoteViews(context.packageName, R.layout.widget_material_you_forecast_item_day).apply {
+                    setTextViewText(
+                        R.id.widget_material_you_forecast_week,
+                        if (daily.isToday(location)) {
+                            context.getString(R.string.daily_today_short)
+                        } else {
+                            daily.getWeek(location, context)
+                        }
+                    )
+                    setWeatherIcon(R.id.widget_material_you_forecast_dayIcon, daily.day?.weatherCode, true)
+                    setWeatherIcon(R.id.widget_material_you_forecast_nightIcon, daily.night?.weatherCode, false)
+                    setTextViewText(
+                        R.id.widget_material_you_forecast_dayTemperature,
+                        daily.day?.temperature?.temperature.format()
+                    )
+                    setTextViewText(
+                        R.id.widget_material_you_forecast_nightTemperature,
+                        daily.night?.temperature?.temperature.format()
+                    )
+                }
+            )
+        }
+    }
 
     return views
 }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/widget_material_you_forecast_week"
+        style="@style/widget_sky_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textSize="13sp"
+        tools:text="Today" />
+
+    <ImageView
+        android:id="@+id/widget_material_you_forecast_dayIcon"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:src="@drawable/weather_cloudy"
+        tools:ignore="ContentDescription" />
+
+    <ImageView
+        android:id="@+id/widget_material_you_forecast_nightIcon"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_marginStart="10dp"
+        android:src="@drawable/weather_cloudy"
+        tools:ignore="ContentDescription" />
+
+    <TextView
+        android:id="@+id/widget_material_you_forecast_dayTemperature"
+        style="@style/widget_sky_text"
+        android:layout_width="40dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:gravity="end"
+        android:textStyle="bold"
+        android:textSize="13sp"
+        tools:text="31°" />
+
+    <TextView
+        android:id="@+id/widget_material_you_forecast_nightTemperature"
+        style="@style/widget_sky_text.Secondary"
+        android:layout_width="40dp"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:textSize="13sp"
+        tools:text="19°" />
+
+</LinearLayout>
