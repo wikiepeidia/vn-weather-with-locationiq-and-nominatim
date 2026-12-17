@@ -42,6 +42,7 @@
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:text="@string/widget_ellipsis"
+            android:textStyle="bold"
             android:textSize="24sp"
             tools:text="27°" />
 

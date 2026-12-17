@@ -8,6 +8,7 @@
     <!-- Light mode: vivid rather than pale, so that white text works. Every sky, hill, tree and ground keeps at least 4.5:1 contrast with the text -->
     <color name="widget_sky_text">#FFFFFF</color>
     <color name="widget_sky_text_secondary">#F0F7FF</color>
+    <color name="widget_sky_text_low">#BFFFFFFF</color>
     <color name="widget_sky_rain_chance">#DCEEFF</color>
     <color name="widget_sky_cloud">#24FFFFFF</color>
     <color name="widget_sky_bird">#D9FFFFFF</color>
@@ -110,6 +111,10 @@
         <item name="android:shadowColor">#59000000</item>
         <item name="android:shadowDy">1</item>
         <item name="android:shadowRadius">3</item>
+    </style>
+
+    <style name="widget_sky_text.Low">
+        <item name="android:textColor">@color/widget_sky_text_low</item>
     </style>
 
     <style name="widget_sky_text.Secondary">

@@ -4,6 +4,7 @@
 
     <color name="widget_sky_text">#FFFFFF</color>
     <color name="widget_sky_text_secondary">#DCE7F5</color>
+    <color name="widget_sky_text_low">#BFFFFFFF</color>
     <color name="widget_sky_rain_chance">#9FD2FF</color>
     <color name="widget_sky_cloud">#1FFFFFFF</color>
     <color name="widget_sky_bird">#A6FFFFFF</color>

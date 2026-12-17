@@ -14,6 +14,8 @@ The fork's own forecast widget ("Bầu trời – Dự báo"). Preview: `docs/Sk
 
 - Ward name only, never the city. Long names shrink or wrap ("Phường Văn Miếu - Quốc Tử Giám"). Never change the geocoding for the widget.
 - White text in light **and** dark mode: vivid skies in light, deep skies in dark. Keep 4.5:1 contrast, also over clouds, fog and dust.
+- System font only: never set a `fontFamily`, it ignores the font chosen on Samsung phones.
+- High temperature bold and bright, low temperature regular and dimmed (`widget_sky_text_low`, the one text allowed below 4.5:1, at least 3:1).
 - No empty space in big sizes: the scenery grows and more days appear.
 - All 12 `WeatherCode`s have a sky and an animation. The two `when` blocks have no `else`, so a new upstream type fails to compile until it gets one.
 

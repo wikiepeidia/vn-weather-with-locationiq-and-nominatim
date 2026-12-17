@@ -362,13 +362,8 @@ private fun buildRemoteViews(
         weather?.current?.temperature?.temperature.format() ?: context.getString(R.string.widget_ellipsis)
     )
     views.setTextViewText(R.id.widget_sky_weatherText, weather?.current?.weatherText)
-    views.setTextViewText(
-        R.id.widget_sky_highLow,
-        listOfNotNull(
-            weather?.today?.day?.temperature?.temperature.format(),
-            weather?.today?.night?.temperature?.temperature.format()
-        ).joinToString(" / ")
-    )
+    views.setTextViewText(R.id.widget_sky_high, weather?.today?.day?.temperature?.temperature.format())
+    views.setTextViewText(R.id.widget_sky_low, weather?.today?.night?.temperature?.temperature.format())
     views.setTextViewText(
         R.id.widget_sky_refreshTime,
         weather?.base?.refreshTime?.getFormattedTime(location, context, context.is12Hour)
