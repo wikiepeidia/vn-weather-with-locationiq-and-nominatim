@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sky widget of the Weather VN fork, kept apart so upstream merges stay clean -->
+<resources>
+
+    <string name="widget_sky">Sky – Forecast</string>
+
+    <!-- Every color keeps at least 4.5:1 contrast with the widget text -->
+    <color name="widget_sky_clear_day_hills">#1C5878</color>
+    <color name="widget_sky_clear_day_ground">#14523A</color>
+    <color name="widget_sky_cloudy_day_hills">#3C566B</color>
+    <color name="widget_sky_cloudy_day_ground">#27483F</color>
+    <color name="widget_sky_rain_day_hills">#2C475C</color>
+    <color name="widget_sky_rain_day_ground">#1A3A36</color>
+    <color name="widget_sky_snow_day_hills">#4A678F</color>
+    <color name="widget_sky_snow_day_ground">#34507A</color>
+    <color name="widget_sky_storm_hills">#372F5C</color>
+    <color name="widget_sky_storm_ground">#1A1630</color>
+    <color name="widget_sky_clear_night_hills">#1B2857</color>
+    <color name="widget_sky_clear_night_ground">#0B1B2C</color>
+    <color name="widget_sky_cloudy_night_hills">#273248</color>
+    <color name="widget_sky_cloudy_night_ground">#121D26</color>
+
+    <style name="widget_sky_text">
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="widget_sky_text.Secondary">
+        <item name="android:textColor">#DCE7F5</item>
+    </style>
+
+</resources>
