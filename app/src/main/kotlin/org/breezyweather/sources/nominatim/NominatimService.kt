@@ -90,7 +90,7 @@ class NominatimService @Inject constructor(
         query: String,
     ): Observable<List<LocationAddressInfo>> {
         migrateLegacyLocationIqEndpointOverrideIfNeeded()
-        val configuredInstance = config.getString("instance", null)
+        val configuredInstance = config.getString("instance", null)?.trim()
         val key = if (isLocationIqKey(configuredInstance)) configuredInstance else null
         val locationIqBaseUrls = getEffectiveLocationIqBaseUrlCandidates()
         val nominatimBaseUrl = resolveNominatimBaseUrl(configuredInstance)
@@ -149,7 +149,7 @@ class NominatimService @Inject constructor(
         longitude: Double,
     ): Observable<List<LocationAddressInfo>> {
         migrateLegacyLocationIqEndpointOverrideIfNeeded()
-        val configuredInstance = config.getString("instance", null)
+        val configuredInstance = config.getString("instance", null)?.trim()
         val keyState = classifyLocationIqKeyState(configuredInstance)
         val key = if (keyState == LocationIqKeyState.VALID) configuredInstance else null
         val locationIqBaseUrls = getEffectiveLocationIqBaseUrlCandidates()
@@ -325,7 +325,7 @@ class NominatimService @Inject constructor(
     ): List<LocationAddressInfo> = Companion.mergeVnResults(liqInfo, nomList)
 
     private fun migrateLegacyLocationIqEndpointOverrideIfNeeded() {
-        val configuredInstance = config.getString("instance", null)
+        val configuredInstance = config.getString("instance", null)?.trim()
         val legacyOverride = Companion.normalizeLegacyLocationIqOverride(configuredInstance) ?: return
         if (config.getString(LOCATIONIQ_BASE_URL_PREF_KEY, null).isNullOrBlank()) {
             locationIqBaseUrlOverride = legacyOverride
@@ -500,7 +500,7 @@ class NominatimService @Inject constructor(
                 config.edit().putString("instance", it).apply()
             } ?: config.edit().remove("instance").apply()
         }
-        get() = config.getString("instance", null) ?: NOMINATIM_BASE_URL
+        get() = config.getString("instance", null)?.trim()?.ifEmpty { null } ?: NOMINATIM_BASE_URL
 
     private var locationIqBaseUrlOverride: String?
         set(value) {
@@ -517,7 +517,7 @@ class NominatimService @Inject constructor(
                 titleId = R.string.settings_weather_source_nominatim_instance,
                 summary = { _, content ->
                     when {
-                        isLocationIqKey(content) ->
+                        isLocationIqKey(content?.trim()) ->
                             "LocationIQ+Nominatim"
                         else ->
                             "Nominatim only"
@@ -529,7 +529,8 @@ class NominatimService @Inject constructor(
                 regexError = null,
                 keyboardType = KeyboardType.Text,
                 onValueChanged = {
-                    instance = if (it == NOMINATIM_BASE_URL) null else it.ifEmpty { null }
+                    val value = it.trim()
+                    instance = if (value == NOMINATIM_BASE_URL) null else value.ifEmpty { null }
                 }
             ),
             EditTextPreference(

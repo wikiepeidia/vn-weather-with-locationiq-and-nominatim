@@ -24,4 +24,4 @@ Resolved debug sessions. Used by `gsd-debugger` to surface known-pattern hypothe
 
 ---
 
-> Note (2026-12-17): these fixes were made on the old rebase branch. The key trimming from the second entry is **not** in the current `NominatimService.kt`.
+> Note (2026-12-17): these fixes were made on the old rebase branch. The key trimming was added to the current `NominatimService.kt` again.
