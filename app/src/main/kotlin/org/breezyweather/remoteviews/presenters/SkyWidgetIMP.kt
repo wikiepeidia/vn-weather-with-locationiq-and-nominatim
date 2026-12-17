@@ -24,6 +24,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.ColorRes
@@ -36,6 +37,7 @@ import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.R
 import org.breezyweather.background.receiver.widget.WidgetSkyProvider
 import org.breezyweather.common.extensions.formatMeasure
+import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.getHour
 import org.breezyweather.common.extensions.is12Hour
@@ -91,10 +93,14 @@ private val widgetSizes = listOf(
     WidgetSize(140f, 156f, R.layout.widget_sky_square),
     WidgetSize(270f, 162f, R.layout.widget_sky_medium, hours = 5),
     WidgetSize(330f, 162f, R.layout.widget_sky_medium, hours = 6),
-    WidgetSize(270f, 280f, R.layout.widget_sky_large, hours = 5, days = 4),
-    WidgetSize(330f, 280f, R.layout.widget_sky_large, hours = 6, days = 4),
-    WidgetSize(270f, 360f, R.layout.widget_sky_large, hours = 5, days = 6),
-    WidgetSize(330f, 360f, R.layout.widget_sky_large, hours = 6, days = 6)
+    WidgetSize(270f, 270f, R.layout.widget_sky_large, hours = 5, days = 3),
+    WidgetSize(330f, 270f, R.layout.widget_sky_large, hours = 6, days = 3),
+    WidgetSize(270f, 310f, R.layout.widget_sky_large, hours = 5, days = 4),
+    WidgetSize(330f, 310f, R.layout.widget_sky_large, hours = 6, days = 4),
+    WidgetSize(270f, 375f, R.layout.widget_sky_large, hours = 5, days = 6),
+    WidgetSize(330f, 375f, R.layout.widget_sky_large, hours = 6, days = 6),
+    WidgetSize(270f, 450f, R.layout.widget_sky_large, hours = 5, days = 8),
+    WidgetSize(330f, 450f, R.layout.widget_sky_large, hours = 6, days = 8)
 )
 
 private fun buildWeatherWidget(
@@ -282,13 +288,18 @@ private fun buildRemoteViews(
         R.id.widget_sky_aqiOrWind,
         weather.current?.let { current ->
             if (current.airQuality?.isIndexValid == true) {
-                context.getString(R.string.air_quality_index_short) +
+                context.getString(R.string.widget_sky_air) +
                     " ${current.airQuality!!.getIndex()} – ${current.airQuality!!.getName(context)}"
             } else {
                 current.wind?.getShortDescription(context)
             }
         }
     )
+
+    val isNarrow = size.hours == 5
+    if (isNarrow) {
+        views.setTextViewTextSize(R.id.widget_sky_currentTemperature, TypedValue.COMPLEX_UNIT_SP, 34f)
+    }
 
     if (size.hours > 0) {
         views.removeAllViews(R.id.widget_sky_hours)
@@ -326,6 +337,12 @@ private fun buildRemoteViews(
                         }
                     )
                     setWeatherIcon(R.id.widget_sky_dayIcon, daily.day?.weatherCode, true)
+                    // No room for more than a few letters: leave it to the icon
+                    setTextViewText(R.id.widget_sky_dayText, if (isNarrow) null else daily.day?.weatherText)
+                    setTextViewText(
+                        R.id.widget_sky_rainChance,
+                        daily.day?.precipitationProbability?.total?.takeIf { it.inPercent > 0 }?.formatPercent(context)
+                    )
                     setWeatherIcon(R.id.widget_sky_nightIcon, daily.night?.weatherCode, false)
                     setTextViewText(
                         R.id.widget_sky_dayTemperature,

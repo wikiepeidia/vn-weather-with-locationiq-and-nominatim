@@ -3,6 +3,7 @@
 <resources>
 
     <string name="widget_sky">Sky – Forecast</string>
+    <string name="widget_sky_air" translatable="false">@string/air_quality_index_short</string>
 
     <!-- Every color keeps at least 4.5:1 contrast with the widget text -->
     <color name="widget_sky_clear_day_hills">#1C5878</color>
@@ -19,6 +20,7 @@
     <color name="widget_sky_clear_night_ground">#0B1B2C</color>
     <color name="widget_sky_cloudy_night_hills">#273248</color>
     <color name="widget_sky_cloudy_night_ground">#121D26</color>
+    <color name="widget_sky_rain_chance">#9FD2FF</color>
 
     <style name="widget_sky_text">
         <item name="android:textColor">@android:color/white</item>

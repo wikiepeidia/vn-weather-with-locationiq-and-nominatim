@@ -1,11 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Takes all the height the forecast leaves, so the scenery grows with the widget -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="0dp"
+    android:layout_weight="1">
 
-    <include
-        layout="@layout/widget_sky_scene" />
+    <ImageView
+        android:id="@+id/widget_sky_hills"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="18dp"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_sky_hills" />
+
+    <ImageView
+        android:id="@+id/widget_sky_trees"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="18dp"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_sky_trees" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -85,8 +102,12 @@
                     <TextView
                         android:id="@+id/widget_sky_aqiOrWind"
                         style="@style/widget_sky_text.Secondary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="17dp"
+                        android:autoSizeMaxTextSize="12sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:gravity="center_vertical"
                         android:textSize="12sp"
                         tools:text="AQI 42 – Fair" />
 

@@ -26,8 +26,7 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_height="wrap_content">
 
             <ImageView
                 android:id="@+id/widget_sky_ground"
@@ -39,7 +38,7 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:paddingHorizontal="12dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="8dp"
@@ -63,9 +62,8 @@
                 <LinearLayout
                     android:id="@+id/widget_sky_days"
                     android:layout_width="match_parent"
-                    android:layout_height="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:layout_weight="1"
                     android:paddingHorizontal="8dp"
                     android:baselineAligned="false"
                     android:orientation="vertical" />
