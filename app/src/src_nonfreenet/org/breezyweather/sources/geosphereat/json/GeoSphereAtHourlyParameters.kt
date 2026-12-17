@@ -31,7 +31,7 @@ data class GeoSphereAtHourlyParameters(
     @SerialName("10v") val wind10v: GeoSphereAtHourlyDoubleParameter?, // m/s
     @SerialName("10fg") val windgusts: GeoSphereAtHourlyDoubleParameter?, // m/s
     @SerialName("2r") val rh2: GeoSphereAtHourlyDoubleParameter?, // %
-    val tcc: GeoSphereAtHourlyDoubleParameter?, // to be multiplied by 100
+    val tcc: GeoSphereAtHourlyDoubleParameter?, // %
     val msl: GeoSphereAtHourlyDoubleParameter?, // Pa
 
     // Nowcast

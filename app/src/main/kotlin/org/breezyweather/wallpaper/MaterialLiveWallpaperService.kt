@@ -169,9 +169,9 @@ class MaterialLiveWallpaperService : WallpaperService() {
             firstLocationLoading?.let {
                 if (it.isActive) {
                     runBlocking { withTimeoutOrNull(FIRST_LOCATION_TIMEOUT_MILLIS) { it.join() } }
-                    updateScene()
                 }
             }
+            updateScene()
             renderer.drawNow()
         }
 
