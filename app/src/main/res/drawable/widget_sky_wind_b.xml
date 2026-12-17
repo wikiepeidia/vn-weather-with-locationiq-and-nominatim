@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="720dp"
+    android:height="120dp"
+    android:viewportWidth="720"
+    android:viewportHeight="120">
+
+    <path
+        android:pathData="M28.7,40H66.7a7,7 0 1 0 -7,-7M72.7,63H134.7a7,7 0 1 0 -7,-7M149.5,20H186.9a7,7 0 1 0 -7,-7M235.5,43H279.2a7,7 0 1 0 -7,-7M314.7,66H355.2a7,7 0 1 0 -7,-7M388.8,23H431.7a7,7 0 1 0 -7,-7M450,46H510.1a7,7 0 1 0 -7,-7M524.6,69H584.4a7,7 0 1 0 -7,-7M597.2,26H632.6a7,7 0 1 0 -7,-7M674.4,49H724.9a7,7 0 1 0 -7,-7"
+        android:strokeColor="@color/widget_sky_wind"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+
+    <path
+        android:fillColor="@color/widget_sky_leaf"
+        android:pathData="M12.4,48q4,-6 10,-3q-3,6 -10,3ZM62.2,79q4,-6 10,-3q-3,6 -10,3ZM133.3,36q4,-6 10,-3q-3,6 -10,3ZM192.9,67q-4,-6 -10,-3q3,6 10,3ZM230.3,24q-4,-6 -10,-3q3,6 10,3ZM287.5,55q4,-6 10,-3q-3,6 -10,3ZM341.2,86q-4,-6 -10,-3q3,6 10,3ZM411.7,43q4,-6 10,-3q-3,6 -10,3ZM457.3,74q-4,-6 -10,-3q3,6 10,3ZM516.3,31q4,-6 10,-3q-3,6 -10,3ZM566.8,62q-4,-6 -10,-3q3,6 10,3ZM625.3,19q-4,-6 -10,-3q3,6 10,3ZM675.9,50q4,-6 10,-3q-3,6 -10,3Z" />
+
+</vector>

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@android:style/Widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_sky_cloudy_day"
+    android:clipToOutline="true"
+    android:theme="@style/BreezyWeatherAndroidSWidget"
+    tools:targetApi="s">
+
+    <FrameLayout
+        android:id="@+id/widget_sky_effect"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <include
+                layout="@layout/widget_sky_scene" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="4dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/widget_sky_city"
+                        style="@style/widget_sky_text"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:autoSizeMaxTextSize="14sp"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeTextType="uniform"
+                        android:gravity="center_vertical"
+                        android:maxLines="3"
+                        android:textStyle="bold"
+                        android:layout_weight="1"
+                        android:textSize="14sp"
+                        tools:text="Phường Sài Gòn" />
+
+                    <ImageView
+                        android:id="@+id/widget_sky_refresh"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/widget_sky_refresh"
+                        android:contentDescription="@string/action_refresh"
+                        android:padding="14dp"
+                        android:src="@drawable/ic_sync"
+                        android:tint="@color/widget_sky_text" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/widget_sky_currentIcon"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:src="@drawable/weather_cloudy"
+                        tools:ignore="ContentDescription" />
+
+                    <TextView
+                        android:id="@+id/widget_sky_currentTemperature"
+                        style="@style/widget_sky_text"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:autoSizeMaxTextSize="40sp"
+                        android:autoSizeMinTextSize="20sp"
+                        android:autoSizeTextType="uniform"
+                        android:gravity="center_vertical"
+                        android:textStyle="bold"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/widget_ellipsis"
+                        android:textSize="40sp"
+                        tools:text="27°" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/widget_sky_ground"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_sky_ground" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="14dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_sky_weatherText"
+                    style="@style/widget_sky_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="13sp"
+                    tools:text="Mostly cloudy" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/widget_sky_low"
+                        style="@style/widget_sky_text.Low"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        tools:text="19°" />
+
+                    <TextView
+                        android:id="@+id/widget_sky_high"
+                        style="@style/widget_sky_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:textStyle="bold"
+                        android:textSize="15sp"
+                        tools:text="31°" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </FrameLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

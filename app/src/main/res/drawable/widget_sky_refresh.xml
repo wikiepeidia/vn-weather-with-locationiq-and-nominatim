@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 36dp circle inside the 48dp touch target -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:inset="6dp">
+
+    <ripple android:color="@color/widget_sky_ripple">
+
+        <item>
+
+            <shape android:shape="oval">
+
+                <solid android:color="@color/widget_sky_button" />
+
+            </shape>
+
+        </item>
+
+    </ripple>
+
+</inset>

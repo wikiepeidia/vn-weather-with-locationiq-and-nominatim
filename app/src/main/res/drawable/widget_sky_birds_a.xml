@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="720dp"
+    android:height="120dp"
+    android:viewportWidth="720"
+    android:viewportHeight="120">
+
+    <path
+        android:pathData="M441,28Q444,26 446,30Q448,26 451,28M454,22.4Q456.4,20.8 458,24Q459.6,20.8 462,22.4M430.5,21.6Q432.6,20.2 434,23Q435.4,20.2 437.5,21.6M85,28Q88,26 90,30Q92,26 95,28M635,26Q638,24 640,28Q642,24 645,26"
+        android:strokeColor="@color/widget_sky_bird"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.3" />
+
+</vector>

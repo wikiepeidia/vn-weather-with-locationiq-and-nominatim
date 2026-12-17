@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White so that each sky can tint it -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="720dp"
+    android:height="64dp"
+    android:viewportWidth="720"
+    android:viewportHeight="64">
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M0,64V58Q60,52 120,57T240,57T360,57T480,57T600,57T720,57V64Z" />
+
+</vector>
