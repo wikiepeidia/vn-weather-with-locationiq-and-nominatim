@@ -109,7 +109,7 @@ private val widgetSizes = listOf(
     SkyWidgetSize(1f, 1f, R.layout.widget_sky_tiny),
     SkyWidgetSize(150f, 48f, R.layout.widget_sky_strip),
     SkyWidgetSize(250f, 60f, R.layout.widget_sky_wide),
-    SkyWidgetSize(140f, 156f, R.layout.widget_sky_square),
+    SkyWidgetSize(125f, 156f, R.layout.widget_sky_square),
     SkyWidgetSize(270f, 162f, R.layout.widget_sky_medium, hours = 5),
     SkyWidgetSize(330f, 162f, R.layout.widget_sky_medium, hours = 6),
     SkyWidgetSize(270f, 270f, R.layout.widget_sky_large, hours = 5, days = 3),

@@ -51,6 +51,8 @@ class SkyWidgetTest {
         getSkyWidgetSize(72f, 84f).layoutId shouldBe R.layout.widget_sky_tiny
         getSkyWidgetSize(340f, 84f).layoutId shouldBe R.layout.widget_sky_wide
         getSkyWidgetSize(160f, 184f).layoutId shouldBe R.layout.widget_sky_square
+        // 2 cells wide on a 5-column home screen
+        getSkyWidgetSize(134f, 226f).layoutId shouldBe R.layout.widget_sky_square
         getSkyWidgetSize(340f, 184f).days shouldBe 0
         getSkyWidgetSize(340f, 390f).days shouldBe 6
         // Unknown size
