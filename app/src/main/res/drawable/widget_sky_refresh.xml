@@ -3,13 +3,13 @@
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:inset="6dp">
 
-    <ripple android:color="#66FFFFFF">
+    <ripple android:color="@color/widget_sky_ripple">
 
         <item>
 
             <shape android:shape="oval">
 
-                <solid android:color="#33000000" />
+                <solid android:color="@color/widget_sky_button" />
 
             </shape>
 

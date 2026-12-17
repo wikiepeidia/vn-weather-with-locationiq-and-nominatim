@@ -4,8 +4,8 @@
 
     <gradient
         android:angle="270"
-        android:startColor="#2C456B"
-        android:endColor="#416293" />
+        android:startColor="@color/widget_sky_snow_day_top"
+        android:endColor="@color/widget_sky_snow_day_horizon" />
 
     <corners android:radius="28dp" />
 

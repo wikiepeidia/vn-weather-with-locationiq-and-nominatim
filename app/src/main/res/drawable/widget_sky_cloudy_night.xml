@@ -4,8 +4,8 @@
 
     <gradient
         android:angle="270"
-        android:startColor="#151B2B"
-        android:endColor="#323E58" />
+        android:startColor="@color/widget_sky_cloudy_night_top"
+        android:endColor="@color/widget_sky_cloudy_night_horizon" />
 
     <corners android:radius="28dp" />
 

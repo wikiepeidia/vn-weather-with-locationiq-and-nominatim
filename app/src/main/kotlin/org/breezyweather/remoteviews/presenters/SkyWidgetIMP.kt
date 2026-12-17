@@ -22,6 +22,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.util.SizeF
 import android.util.TypedValue
@@ -120,64 +122,141 @@ private fun buildWeatherWidget(
     )
 }
 
+/** Every color has a light and a dark mode version, see values-night/widget_sky.xml */
 internal enum class Sky(
     @field:DrawableRes val background: Int,
     @field:ColorRes val hills: Int,
+    @field:ColorRes val trees: Int,
     @field:ColorRes val ground: Int,
 ) {
     CLEAR_DAY(
         R.drawable.widget_sky_clear_day,
         R.color.widget_sky_clear_day_hills,
+        R.color.widget_sky_clear_day_trees,
         R.color.widget_sky_clear_day_ground
     ),
     CLOUDY_DAY(
         R.drawable.widget_sky_cloudy_day,
         R.color.widget_sky_cloudy_day_hills,
+        R.color.widget_sky_cloudy_day_trees,
         R.color.widget_sky_cloudy_day_ground
     ),
     RAIN_DAY(
         R.drawable.widget_sky_rain_day,
         R.color.widget_sky_rain_day_hills,
+        R.color.widget_sky_rain_day_trees,
         R.color.widget_sky_rain_day_ground
     ),
     SNOW_DAY(
         R.drawable.widget_sky_snow_day,
         R.color.widget_sky_snow_day_hills,
+        R.color.widget_sky_snow_day_trees,
         R.color.widget_sky_snow_day_ground
     ),
     STORM(
         R.drawable.widget_sky_storm_day,
-        R.color.widget_sky_storm_hills,
-        R.color.widget_sky_storm_ground
+        R.color.widget_sky_storm_day_hills,
+        R.color.widget_sky_storm_day_trees,
+        R.color.widget_sky_storm_day_ground
+    ),
+    FOG_DAY(
+        R.drawable.widget_sky_fog_day,
+        R.color.widget_sky_fog_day_hills,
+        R.color.widget_sky_fog_day_trees,
+        R.color.widget_sky_fog_day_ground
+    ),
+    HAZE_DAY(
+        R.drawable.widget_sky_haze_day,
+        R.color.widget_sky_haze_day_hills,
+        R.color.widget_sky_haze_day_trees,
+        R.color.widget_sky_haze_day_ground
+    ),
+    WIND_DAY(
+        R.drawable.widget_sky_wind_day,
+        R.color.widget_sky_wind_day_hills,
+        R.color.widget_sky_wind_day_trees,
+        R.color.widget_sky_wind_day_ground
     ),
     CLEAR_NIGHT(
         R.drawable.widget_sky_clear_night,
         R.color.widget_sky_clear_night_hills,
+        R.color.widget_sky_clear_night_trees,
         R.color.widget_sky_clear_night_ground
     ),
     CLOUDY_NIGHT(
         R.drawable.widget_sky_cloudy_night,
         R.color.widget_sky_cloudy_night_hills,
+        R.color.widget_sky_cloudy_night_trees,
         R.color.widget_sky_cloudy_night_ground
+    ),
+    RAIN_NIGHT(
+        R.drawable.widget_sky_rain_night,
+        R.color.widget_sky_rain_night_hills,
+        R.color.widget_sky_rain_night_trees,
+        R.color.widget_sky_rain_night_ground
+    ),
+    SNOW_NIGHT(
+        R.drawable.widget_sky_snow_night,
+        R.color.widget_sky_snow_night_hills,
+        R.color.widget_sky_snow_night_trees,
+        R.color.widget_sky_snow_night_ground
+    ),
+    FOG_NIGHT(
+        R.drawable.widget_sky_fog_night,
+        R.color.widget_sky_fog_night_hills,
+        R.color.widget_sky_fog_night_trees,
+        R.color.widget_sky_fog_night_ground
     ),
 }
 
+// No "else" in the two functions below, so that a new weather type cannot be forgotten
+
 internal fun getSky(weatherCode: WeatherCode?, isDaylight: Boolean): Sky = when (weatherCode) {
-    WeatherCode.THUNDER, WeatherCode.THUNDERSTORM -> Sky.STORM
     WeatherCode.CLEAR, WeatherCode.PARTLY_CLOUDY -> if (isDaylight) Sky.CLEAR_DAY else Sky.CLEAR_NIGHT
-    WeatherCode.RAIN -> if (isDaylight) Sky.RAIN_DAY else Sky.CLOUDY_NIGHT
-    WeatherCode.SNOW, WeatherCode.SLEET, WeatherCode.HAIL -> if (isDaylight) Sky.SNOW_DAY else Sky.CLOUDY_NIGHT
-    else -> if (isDaylight) Sky.CLOUDY_DAY else Sky.CLOUDY_NIGHT
+    WeatherCode.CLOUDY, null -> if (isDaylight) Sky.CLOUDY_DAY else Sky.CLOUDY_NIGHT
+    WeatherCode.RAIN, WeatherCode.SLEET, WeatherCode.HAIL -> if (isDaylight) Sky.RAIN_DAY else Sky.RAIN_NIGHT
+    WeatherCode.SNOW -> if (isDaylight) Sky.SNOW_DAY else Sky.SNOW_NIGHT
+    WeatherCode.WIND -> if (isDaylight) Sky.WIND_DAY else Sky.CLOUDY_NIGHT
+    WeatherCode.FOG -> if (isDaylight) Sky.FOG_DAY else Sky.FOG_NIGHT
+    WeatherCode.HAZE -> if (isDaylight) Sky.HAZE_DAY else Sky.FOG_NIGHT
+    WeatherCode.THUNDER, WeatherCode.THUNDERSTORM -> Sky.STORM
 }
 
-@LayoutRes
-internal fun getSkyEffect(weatherCode: WeatherCode?, isDaylight: Boolean): Int = when (weatherCode) {
-    WeatherCode.THUNDER, WeatherCode.THUNDERSTORM -> R.layout.widget_sky_effect_storm
-    WeatherCode.RAIN -> R.layout.widget_sky_effect_rain
-    WeatherCode.SNOW, WeatherCode.SLEET, WeatherCode.HAIL -> R.layout.widget_sky_effect_snow
-    WeatherCode.CLEAR, WeatherCode.PARTLY_CLOUDY ->
-        if (isDaylight) R.layout.widget_sky_effect_clouds else R.layout.widget_sky_effect_stars
-    else -> R.layout.widget_sky_effect_clouds
+/** Layouts to stack in the sky, from back to front */
+internal fun getSkyEffects(weatherCode: WeatherCode?, isDaylight: Boolean): List<Int> = when (weatherCode) {
+    WeatherCode.CLEAR -> listOf(
+        if (isDaylight) R.layout.widget_sky_effect_birds else R.layout.widget_sky_effect_stars
+    )
+    WeatherCode.PARTLY_CLOUDY -> listOf(
+        if (isDaylight) R.layout.widget_sky_effect_birds else R.layout.widget_sky_effect_stars,
+        R.layout.widget_sky_effect_clouds
+    )
+    WeatherCode.CLOUDY, null -> listOf(R.layout.widget_sky_effect_overcast)
+    WeatherCode.RAIN -> listOf(R.layout.widget_sky_effect_rain)
+    WeatherCode.SNOW -> listOf(R.layout.widget_sky_effect_snow)
+    WeatherCode.WIND -> listOf(R.layout.widget_sky_effect_wind)
+    WeatherCode.FOG -> listOf(R.layout.widget_sky_effect_fog)
+    WeatherCode.HAZE -> listOf(R.layout.widget_sky_effect_haze)
+    WeatherCode.SLEET -> listOf(R.layout.widget_sky_effect_sleet)
+    WeatherCode.HAIL -> listOf(R.layout.widget_sky_effect_hail)
+    WeatherCode.THUNDER -> listOf(R.layout.widget_sky_effect_overcast, R.layout.widget_sky_effect_bolt)
+    WeatherCode.THUNDERSTORM -> listOf(R.layout.widget_sky_effect_rain, R.layout.widget_sky_effect_bolt)
+}
+
+private fun RemoteViews.setTint(context: Context, @IdRes viewId: Int, @ColorRes color: Int) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // Picked by the launcher, so it follows light and dark mode at once
+        setColor(viewId, "setColorFilter", color)
+    } else {
+        // shortcut: on Android 11 and older these colors follow light and dark mode at the next weather update
+        // The launcher draws the rest, so use the mode of the system rather than the one chosen in the app
+        val systemContext = context.createConfigurationContext(
+            Configuration(context.resources.configuration).apply {
+                uiMode = Resources.getSystem().configuration.uiMode
+            }
+        )
+        setInt(viewId, "setColorFilter", ContextCompat.getColor(systemContext, color))
+    }
 }
 
 private fun RemoteViews.setWeatherIcon(
@@ -234,21 +313,22 @@ private fun buildRemoteViews(
 
     val weatherCode = weather.current?.weatherCode
     val sky = getSky(weatherCode, location.isDaylight)
-    val ground = ContextCompat.getColor(context, sky.ground)
     views.setInt(android.R.id.background, "setBackgroundResource", sky.background)
-    views.setInt(R.id.widget_sky_hills, "setColorFilter", ContextCompat.getColor(context, sky.hills))
-    views.setInt(R.id.widget_sky_trees, "setColorFilter", ground)
-    views.setInt(R.id.widget_sky_ground, "setColorFilter", ground)
+    views.setTint(context, R.id.widget_sky_hills, sky.hills)
+    views.setTint(context, R.id.widget_sky_trees, sky.trees)
+    views.setTint(context, R.id.widget_sky_bank, sky.ground)
+    views.setTint(context, R.id.widget_sky_ground, sky.ground)
 
-    val effect = RemoteViews(context.packageName, getSkyEffect(weatherCode, location.isDaylight))
-    // Off in battery saver too
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) {
-        effect.setInt(R.id.widget_sky_flipper, "setFlipInterval", Int.MAX_VALUE)
-        effect.setInt(R.id.widget_sky_flipper_bolt, "setFlipInterval", Int.MAX_VALUE)
-    }
     // The launcher may reuse the views of the previous update
     views.removeAllViews(R.id.widget_sky_effect)
-    views.addView(R.id.widget_sky_effect, effect)
+    getSkyEffects(weatherCode, location.isDaylight).forEach { layoutId ->
+        val effect = RemoteViews(context.packageName, layoutId)
+        // Off in battery saver too
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) {
+            effect.setInt(R.id.widget_sky_flipper, "setFlipInterval", Int.MAX_VALUE)
+        }
+        views.addView(R.id.widget_sky_effect, effect)
+    }
 
     views.setOnClickPendingIntent(
         android.R.id.background,

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark mode of the Sky widget, see values/widget_sky.xml -->
+<resources>
+
+    <color name="widget_sky_text">#FFFFFF</color>
+    <color name="widget_sky_text_secondary">#DCE7F5</color>
+    <color name="widget_sky_rain_chance">#9FD2FF</color>
+    <color name="widget_sky_cloud">#1FFFFFFF</color>
+    <color name="widget_sky_bird">#A6FFFFFF</color>
+    <color name="widget_sky_star">#CCFFFFFF</color>
+    <color name="widget_sky_rain">#59BFE0FF</color>
+    <color name="widget_sky_snow">#99FFFFFF</color>
+    <color name="widget_sky_hail">#B3DCEBFF</color>
+    <color name="widget_sky_bolt">#D9FFE08A</color>
+    <color name="widget_sky_wind">#4DFFFFFF</color>
+    <color name="widget_sky_leaf">#B38CCB6E</color>
+    <color name="widget_sky_fog">#1FFFFFFF</color>
+    <color name="widget_sky_dust">#40FFD89A</color>
+    <color name="widget_sky_button">#33000000</color>
+    <color name="widget_sky_ripple">#66FFFFFF</color>
+    <color name="widget_sky_divider">#29FFFFFF</color>
+
+    <color name="widget_sky_clear_day_top">#143F86</color>
+    <color name="widget_sky_clear_day_horizon">#1B60B2</color>
+    <color name="widget_sky_clear_day_hills">#1C5878</color>
+    <color name="widget_sky_clear_day_trees">#0E4430</color>
+    <color name="widget_sky_clear_day_ground">#14523A</color>
+
+    <color name="widget_sky_cloudy_day_top">#2E4359</color>
+    <color name="widget_sky_cloudy_day_horizon">#4A6685</color>
+    <color name="widget_sky_cloudy_day_hills">#3C566B</color>
+    <color name="widget_sky_cloudy_day_trees">#1D3A33</color>
+    <color name="widget_sky_cloudy_day_ground">#27483F</color>
+
+    <color name="widget_sky_rain_day_top">#1D3145</color>
+    <color name="widget_sky_rain_day_horizon">#3A5A78</color>
+    <color name="widget_sky_rain_day_hills">#2C475C</color>
+    <color name="widget_sky_rain_day_trees">#122B28</color>
+    <color name="widget_sky_rain_day_ground">#1A3A36</color>
+
+    <color name="widget_sky_snow_day_top">#2C456B</color>
+    <color name="widget_sky_snow_day_horizon">#416293</color>
+    <color name="widget_sky_snow_day_hills">#4A678F</color>
+    <color name="widget_sky_snow_day_trees">#28406A</color>
+    <color name="widget_sky_snow_day_ground">#34507A</color>
+
+    <color name="widget_sky_storm_day_top">#211B3B</color>
+    <color name="widget_sky_storm_day_horizon">#4B4176</color>
+    <color name="widget_sky_storm_day_hills">#372F5C</color>
+    <color name="widget_sky_storm_day_trees">#110E22</color>
+    <color name="widget_sky_storm_day_ground">#1A1630</color>
+
+    <color name="widget_sky_fog_day_top">#3A434B</color>
+    <color name="widget_sky_fog_day_horizon">#56636D</color>
+    <color name="widget_sky_fog_day_hills">#4C5962</color>
+    <color name="widget_sky_fog_day_trees">#28352F</color>
+    <color name="widget_sky_fog_day_ground">#35453F</color>
+
+    <color name="widget_sky_haze_day_top">#4A3A22</color>
+    <color name="widget_sky_haze_day_horizon">#755B32</color>
+    <color name="widget_sky_haze_day_hills">#62502E</color>
+    <color name="widget_sky_haze_day_trees">#2D2614</color>
+    <color name="widget_sky_haze_day_ground">#43391F</color>
+
+    <color name="widget_sky_wind_day_top">#12506B</color>
+    <color name="widget_sky_wind_day_horizon">#1C6C82</color>
+    <color name="widget_sky_wind_day_hills">#245F6E</color>
+    <color name="widget_sky_wind_day_trees">#0C3F32</color>
+    <color name="widget_sky_wind_day_ground">#165443</color>
+
+    <color name="widget_sky_clear_night_top">#0C1230</color>
+    <color name="widget_sky_clear_night_horizon">#25346E</color>
+    <color name="widget_sky_clear_night_hills">#1B2857</color>
+    <color name="widget_sky_clear_night_trees">#06121D</color>
+    <color name="widget_sky_clear_night_ground">#0B1B2C</color>
+
+    <color name="widget_sky_cloudy_night_top">#151B2B</color>
+    <color name="widget_sky_cloudy_night_horizon">#323E58</color>
+    <color name="widget_sky_cloudy_night_hills">#273248</color>
+    <color name="widget_sky_cloudy_night_trees">#0A1219</color>
+    <color name="widget_sky_cloudy_night_ground">#121D26</color>
+
+    <color name="widget_sky_rain_night_top">#0F1A2A</color>
+    <color name="widget_sky_rain_night_horizon">#2A3F59</color>
+    <color name="widget_sky_rain_night_hills">#20314A</color>
+    <color name="widget_sky_rain_night_trees">#08151A</color>
+    <color name="widget_sky_rain_night_ground">#10222B</color>
+
+    <color name="widget_sky_snow_night_top">#16203A</color>
+    <color name="widget_sky_snow_night_horizon">#344B78</color>
+    <color name="widget_sky_snow_night_hills">#2B3F66</color>
+    <color name="widget_sky_snow_night_trees">#1B2A49</color>
+    <color name="widget_sky_snow_night_ground">#263A5E</color>
+
+    <color name="widget_sky_fog_night_top">#1E242C</color>
+    <color name="widget_sky_fog_night_horizon">#414B57</color>
+    <color name="widget_sky_fog_night_hills">#353E49</color>
+    <color name="widget_sky_fog_night_trees">#12181C</color>
+    <color name="widget_sky_fog_night_ground">#1F272E</color>
+
+</resources>

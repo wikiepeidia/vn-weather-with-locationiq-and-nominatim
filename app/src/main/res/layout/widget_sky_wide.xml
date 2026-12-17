@@ -80,7 +80,7 @@
             android:contentDescription="@string/action_refresh"
             android:padding="14dp"
             android:src="@drawable/ic_sync"
-            android:tint="@android:color/white" />
+            android:tint="@color/widget_sky_text" />
 
     </LinearLayout>
 
