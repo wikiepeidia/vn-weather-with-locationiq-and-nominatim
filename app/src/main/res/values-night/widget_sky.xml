@@ -15,7 +15,7 @@
     <color name="widget_sky_wind">#4DFFFFFF</color>
     <color name="widget_sky_leaf">#B38CCB6E</color>
     <color name="widget_sky_fog">#1FFFFFFF</color>
-    <color name="widget_sky_dust">#40FFD89A</color>
+    <color name="widget_sky_dust">#33FFD89A</color>
     <color name="widget_sky_button">#33000000</color>
     <color name="widget_sky_ripple">#66FFFFFF</color>
     <color name="widget_sky_divider">#29FFFFFF</color>
