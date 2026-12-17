@@ -21,7 +21,12 @@ This is a hobby fork of Breezy Weather (LGPL-3.0 plus `LICENSE_ADDITIONAL`: no t
 2. Conflicts so far: keep the fork's `applicationId`, app names, README and issue/PR templates; take upstream's version numbers; the fork deletes upstream's GitHub workflows, so modify/delete conflicts are resolved by deleting.
 3. Upstream may drop an import the fork still needs (it dropped `android.os.Build` in `Notifications.kt`). Compile both flavors.
 4. Verify every line the fork added since the last merge still exists, then run the tests for both flavors.
-5. Check `app/build.gradle.kts` still has the fork's `applicationId`, then check the geocoding flow tests (see the `vn-geocoding` skill) and the watchdog tests.
+5. Never pin library versions in the fork. A forced `kotlin-stdlib` 2.3.0 made the app crash on launch once upstream moved to Kotlin 2.5, with every test green.
+6. Upstream defaults to the geocoder of the device. Keep `nominatim` in `SourceManager.getDefaultSourceForFeature` (`DefaultGeocodingSourceTest`).
+7. Install the APK on the emulator, launch it and add a location (see the `android-emulator` skill).
+8. Build one flavor at a time: both at once can run the Kotlin daemon out of memory, shown as a compiler "internal error". Do not run `spotlessApply`, it rewrites unrelated files.
+9. `gh` targets upstream by default here: always pass `-R wikiepeidia/vn-weather-with-locationiq-and-nominatim`.
+10. Check `app/build.gradle.kts` still has the fork's `applicationId`, then check the geocoding flow tests (see the `vn-geocoding` skill) and the watchdog tests.
 
 ## Build and sign
 
