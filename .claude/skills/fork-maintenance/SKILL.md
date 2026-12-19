@@ -17,6 +17,8 @@ This is a hobby fork of Breezy Weather (LGPL-3.0 plus `LICENSE_ADDITIONAL`: no t
 
 ## Merging upstream
 
+Read the `upstream-sync` skill first: it says how to compare upstream's `git log`, which side to prefer, and when to ask the owner.
+
 1. `git fetch upstream`, then **merge** `upstream/main` (never rebase: upstream hashes and authors must stay). If a fetch fails on missing objects, `git fetch --refetch`.
 2. Conflicts so far: keep the fork's `applicationId`, app names, README and issue/PR templates; take upstream's version numbers; the fork deletes upstream's GitHub workflows, so modify/delete conflicts are resolved by deleting.
 3. Upstream may drop an import the fork still needs (it dropped `android.os.Build` in `Notifications.kt`). Compile both flavors.

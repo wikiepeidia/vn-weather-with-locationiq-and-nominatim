@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class OpenWeatherForecastWind(
-    val speed: Double?,
-    val deg: Int?,
-    val gust: Double?,
+    val speed: Double? = null,
+    val deg: Int? = null,
+    val gust: Double? = null,
 )

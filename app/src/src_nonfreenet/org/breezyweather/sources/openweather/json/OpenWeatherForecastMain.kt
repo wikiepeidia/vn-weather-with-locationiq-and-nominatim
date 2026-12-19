@@ -21,8 +21,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class OpenWeatherForecastMain(
-    val temp: Double?,
-    @SerialName("feels_like") val feelsLike: Double?,
-    val pressure: Int?,
-    val humidity: Int?,
+    val temp: Double? = null,
+    @SerialName("feels_like") val feelsLike: Double? = null,
+    val pressure: Int? = null,
+    val humidity: Int? = null,
 )

@@ -47,6 +47,7 @@ import org.breezyweather.sources.openweather.json.OpenWeatherAirPollution
 import org.breezyweather.sources.openweather.json.OpenWeatherAirPollutionResult
 import org.breezyweather.sources.openweather.json.OpenWeatherForecast
 import org.breezyweather.sources.openweather.json.OpenWeatherForecastResult
+import org.breezyweather.sources.openweather.json.OpenWeatherForecastWeather
 import org.breezyweather.unit.distance.Distance.Companion.meters
 import org.breezyweather.unit.pollutant.PollutantConcentration.Companion.microgramsPerCubicMeter
 import org.breezyweather.unit.precipitation.Precipitation.Companion.millimeters
@@ -143,12 +144,12 @@ class OpenWeatherService @Inject constructor(
                     null
                 },
                 hourlyForecast = if (SourceFeature.FORECAST in requestedFeatures) {
-                    getHourlyList(forecastResult.list)
+                    getHourlyList(context, forecastResult.list)
                 } else {
                     null
                 },
                 current = if (SourceFeature.CURRENT in requestedFeatures) {
-                    getCurrent(currentResult)
+                    getCurrent(context, currentResult)
                 } else {
                     null
                 },
@@ -162,12 +163,16 @@ class OpenWeatherService @Inject constructor(
         }
     }
 
-    private fun getCurrent(currentResult: OpenWeatherForecast): CurrentWrapper? {
+    private fun getCurrent(
+        context: Context,
+        currentResult: OpenWeatherForecast,
+    ): CurrentWrapper? {
         if (currentResult.dt == null) return null
 
+        val weather = currentResult.weather?.getOrNull(0)
         return CurrentWrapper(
-            weatherText = currentResult.weather?.getOrNull(0)?.description?.capitalize(),
-            weatherCode = getWeatherCode(currentResult.weather?.getOrNull(0)?.id),
+            weatherText = getWeatherText(context, weather),
+            weatherCode = getWeatherCode(weather?.id),
             temperature = TemperatureWrapper(
                 temperature = currentResult.main?.temp?.celsius,
                 feelsLike = currentResult.main?.feelsLike?.celsius
@@ -188,9 +193,10 @@ class OpenWeatherService @Inject constructor(
         hourlyResult: List<OpenWeatherForecast>?,
         location: Location,
     ): List<DailyWrapper> {
-        if (hourlyResult.isNullOrEmpty()) return emptyList()
+        val validHourly = hourlyResult?.filter { it.dt != null }
+        if (validHourly.isNullOrEmpty()) return emptyList()
         val dailyList = mutableListOf<DailyWrapper>()
-        val hourlyListByDay = hourlyResult.groupBy {
+        val hourlyListByDay = validHourly.groupBy {
             it.dt!!.seconds.inWholeMilliseconds.toDate().getIsoFormattedDate(location)
         }
         for (i in 0 until hourlyListByDay.entries.size - 1) {
@@ -207,14 +213,17 @@ class OpenWeatherService @Inject constructor(
     }
 
     private fun getHourlyList(
+        context: Context,
         hourlyResult: List<OpenWeatherForecast>?,
     ): List<HourlyWrapper>? {
-        return hourlyResult?.map { result ->
-            val theDate = result.dt!!.seconds.inWholeMilliseconds.toDate()
+        return hourlyResult?.mapNotNull { result ->
+            val dt = result.dt ?: return@mapNotNull null
+            val theDate = dt.seconds.inWholeMilliseconds.toDate()
+            val weather = result.weather?.getOrNull(0)
             HourlyWrapper(
                 date = theDate,
-                weatherText = result.weather?.getOrNull(0)?.main?.capitalize(),
-                weatherCode = getWeatherCode(result.weather?.getOrNull(0)?.id),
+                weatherText = getWeatherText(context, weather),
+                weatherCode = getWeatherCode(weather?.id),
                 temperature = TemperatureWrapper(
                     temperature = result.main?.temp?.celsius,
                     feelsLike = result.main?.feelsLike?.celsius
@@ -237,6 +246,54 @@ class OpenWeatherService @Inject constructor(
         }
     }
 
+    private fun getWeatherText(
+        context: Context,
+        weather: OpenWeatherForecastWeather?,
+    ): String? {
+        val resId = when (weather?.id) {
+            200, 201, 202, 210, 211, 212, 221, 230, 231, 232 -> R.string.weather_kind_thunderstorm
+            300, 310 -> R.string.common_weather_text_drizzle_light
+            301, 311, 313, 321 -> R.string.common_weather_text_drizzle
+            302, 312, 314 -> R.string.common_weather_text_drizzle_heavy
+            500 -> R.string.common_weather_text_rain_light
+            501 -> R.string.common_weather_text_rain_moderate
+            502, 503, 504 -> R.string.common_weather_text_rain_heavy
+            511 -> R.string.common_weather_text_rain_freezing
+            520 -> R.string.common_weather_text_rain_showers_light
+            521, 531 -> R.string.common_weather_text_rain_showers
+            522 -> R.string.common_weather_text_rain_showers_heavy
+            600 -> R.string.common_weather_text_snow_light
+            601 -> R.string.common_weather_text_snow
+            602 -> R.string.common_weather_text_snow_heavy
+            611, 612, 613, 616 -> R.string.common_weather_text_rain_snow_mixed
+            615 -> R.string.common_weather_text_rain_snow_mixed_light
+            620 -> R.string.common_weather_text_snow_showers_light
+            621 -> R.string.common_weather_text_snow_showers
+            622 -> R.string.common_weather_text_snow_showers_heavy
+            701 -> R.string.common_weather_text_mist
+            711 -> R.string.common_weather_text_smoke
+            721 -> R.string.weather_kind_haze
+            731, 761 -> R.string.common_weather_text_dust
+            741 -> R.string.common_weather_text_fog
+            751 -> R.string.openweather_weather_text_sand
+            762 -> R.string.openweather_weather_text_volcanic_ash
+            771 -> R.string.common_weather_text_squall
+            781 -> R.string.common_weather_text_tornado
+            800 -> R.string.common_weather_text_clear_sky
+            801 -> R.string.common_weather_text_mostly_clear
+            802 -> R.string.common_weather_text_partly_cloudy
+            803 -> R.string.common_weather_text_mostly_cloudy
+            804 -> R.string.common_weather_text_overcast
+            else -> null
+        }
+        return if (resId != null) {
+            context.getString(resId)
+        } else {
+            weather?.description?.trim()?.takeIf { it.isNotEmpty() }?.capitalize()
+                ?: weather?.main?.trim()?.takeIf { it.isNotEmpty() }?.capitalize()
+        }
+    }
+
     private fun getWeatherCode(icon: Int?): WeatherCode? {
         return when (icon) {
             null -> null
@@ -244,7 +301,7 @@ class OpenWeatherService @Inject constructor(
             210, 211, 212 -> WeatherCode.THUNDER
             221, 230, 231, 232 -> WeatherCode.THUNDERSTORM
             300, 301, 302, 310, 311, 312, 313, 314, 321 -> WeatherCode.RAIN
-            500, 501, 502, 503, 504 -> WeatherCode.RAIN
+            500, 501, 502, 503, 504, 520, 521, 522, 531 -> WeatherCode.RAIN
             511 -> WeatherCode.SLEET
             600, 601, 602 -> WeatherCode.SNOW
             611, 612, 613, 614, 615, 616 -> WeatherCode.SLEET
@@ -265,7 +322,8 @@ class OpenWeatherService @Inject constructor(
     ): MutableMap<Date, AirQuality> {
         val airQualityHourly = mutableMapOf<Date, AirQuality>()
         airPollutionResultList?.forEach {
-            airQualityHourly[it.dt.seconds.inWholeMilliseconds.toDate()] = AirQuality(
+            val dt = it.dt ?: return@forEach
+            airQualityHourly[dt.seconds.inWholeMilliseconds.toDate()] = AirQuality(
                 pM25 = it.components?.pm25?.microgramsPerCubicMeter,
                 pM10 = it.components?.pm10?.microgramsPerCubicMeter,
                 sO2 = it.components?.so2?.microgramsPerCubicMeter,
