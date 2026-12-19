@@ -275,7 +275,8 @@ class OpenWeatherService @Inject constructor(
             721 -> R.string.weather_kind_haze
             731, 761 -> R.string.common_weather_text_dust
             741 -> R.string.common_weather_text_fog
-            751 -> R.string.common_weather_text_sand_storm
+            751 -> R.string.openweather_weather_text_sand
+            762 -> R.string.openweather_weather_text_volcanic_ash
             771 -> R.string.common_weather_text_squall
             781 -> R.string.common_weather_text_tornado
             800 -> R.string.common_weather_text_clear_sky

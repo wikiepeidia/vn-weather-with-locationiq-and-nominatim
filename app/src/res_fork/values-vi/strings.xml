@@ -74,4 +74,8 @@
     <string name="pollen_atriplex">Cây rau muối</string>
     <string name="pollen_ulmus">Cây du</string>
     <string name="pollen_urticaceae">Cây tầm ma / cỏ tường</string>
+
+    <!-- OpenWeather condition texts not in upstream common_weather_text_* -->
+    <string name="openweather_weather_text_sand">Cát</string>
+    <string name="openweather_weather_text_volcanic_ash">Tro núi lửa</string>
 </resources>

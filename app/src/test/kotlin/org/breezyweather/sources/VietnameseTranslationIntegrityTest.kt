@@ -52,7 +52,8 @@ class VietnameseTranslationIntegrityTest {
 
     @Test
     fun `res_fork Vietnamese overlay has valid keys, matching placeholders, and fixes known bugs`() {
-        val en = parseStrings(resolveProjectFile("src/main/res/values/strings.xml"))
+        val en = parseStrings(resolveProjectFile("src/main/res/values/strings.xml")) +
+            parseStrings(resolveProjectFile("src/res_fork/values/strings.xml"))
         val viBase = parseStrings(resolveProjectFile("src/main/res/values-vi/strings.xml"))
         val viFork = parseStrings(resolveProjectFile("src/res_fork/values-vi/strings.xml"))
 
@@ -87,5 +88,7 @@ class VietnameseTranslationIntegrityTest {
         mergedVi["wind_direction_variable"] shouldBe "Thay đổi"
         mergedVi["ephemeris_dawn_at"] shouldBe "Bình minh lúc %s"
         mergedVi["ephemeris_dusk_at"] shouldBe "Hoàng hôn lúc %s"
+        mergedVi["openweather_weather_text_sand"] shouldBe "Cát"
+        mergedVi["openweather_weather_text_volcanic_ash"] shouldBe "Tro núi lửa"
     }
 }
