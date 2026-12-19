@@ -260,8 +260,8 @@ class OpenWeatherService @Inject constructor(
             502, 503, 504 -> R.string.common_weather_text_rain_heavy
             511 -> R.string.common_weather_text_rain_freezing
             520 -> R.string.common_weather_text_rain_showers_light
-            521 -> R.string.common_weather_text_rain_showers
-            522, 531 -> R.string.common_weather_text_rain_showers_heavy
+            521, 531 -> R.string.common_weather_text_rain_showers
+            522 -> R.string.common_weather_text_rain_showers_heavy
             600 -> R.string.common_weather_text_snow_light
             601 -> R.string.common_weather_text_snow
             602 -> R.string.common_weather_text_snow_heavy
