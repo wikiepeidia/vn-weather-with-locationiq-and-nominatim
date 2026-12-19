@@ -9,7 +9,7 @@ The owner wants both: keep every fork feature (see `AGENTS.md`) and keep receivi
 
 ## Before a merge
 
-1. `git fetch upstream` then `git log --oneline --no-merges HEAD..upstream/main`. Read the subjects. For each commit that touches a file the fork owns (`git diff --name-only HEAD...upstream/main` against the fork's files), run `git show <hash>` and decide whether it is a bug fix, a rewrite or a new feature.
+1. Ensure the `upstream` remote exists (`git remote get-url upstream || git remote add upstream https://github.com/breezy-weather/breezy-weather.git`), then run `git fetch upstream` and `git log --oneline --first-parent HEAD..upstream/main`. Read the subjects. For each commit (including merge commits) that touches a file the fork owns (`git diff --name-only HEAD...upstream/main` against the fork's files), run `git show -m --first-parent <hash>` and decide whether it is a bug fix, a rewrite or a new feature.
 2. List the fork-owned files and symbols you must still find after the merge: Nominatim/LocationIQ ward lookup and the `nominatim` default in `SourceManager`, the watchdog, `SkyWidgetIMP` and its layouts, `applicationId`/brand, `app/src/res_fork/` (including `values-vi`), the OpenWeather condition-ID text mapping.
 
 ## Resolving a conflict
@@ -33,7 +33,7 @@ Fork changes go in separate files or overlays where possible (`res_fork`, `src_n
 
 ## Keep watching upstream (do this every session that touches sources, widgets or merges)
 
-- Run `git fetch upstream` and skim `git log --oneline HEAD..upstream/main`.
+- Ensure the `upstream` remote is configured (`git remote get-url upstream || git remote add upstream https://github.com/breezy-weather/breezy-weather.git`), then run `git fetch upstream` and skim `git log --oneline --first-parent HEAD..upstream/main`.
 - Look for: better algorithms (`CommonConverter`, weather/forecast parsing, refresh and caching logic), bug fixes in files the fork also edits, new or changed weather sources, new Open-Meteo models, performance work, and translation fixes.
 - If something looks worth having, **ask the owner before applying it**, in three options: apply upstream's version as is, re-implement it (DIY) to fit the fork, or skip. Give one line on what it does and what it risks. Never apply behaviour changes on your own.
 - If upstream fixed a bug the fork still has, say so and propose the fix.

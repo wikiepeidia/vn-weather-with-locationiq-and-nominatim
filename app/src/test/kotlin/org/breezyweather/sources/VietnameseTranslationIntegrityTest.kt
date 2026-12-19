@@ -53,7 +53,7 @@ class VietnameseTranslationIntegrityTest {
     @Test
     fun `res_fork Vietnamese overlay has valid keys, matching placeholders, and fixes known bugs`() {
         val en = parseStrings(resolveProjectFile("src/main/res/values/strings.xml")) +
-            parseStrings(resolveProjectFile("src/res_fork/values/strings.xml"))
+            parseStrings(resolveProjectFile("src/main/res/values/openweather_strings.xml"))
         val viBase = parseStrings(resolveProjectFile("src/main/res/values-vi/strings.xml"))
         val viFork = parseStrings(resolveProjectFile("src/res_fork/values-vi/strings.xml"))
 

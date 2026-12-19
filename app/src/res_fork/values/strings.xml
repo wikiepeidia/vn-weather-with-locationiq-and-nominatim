@@ -2,8 +2,4 @@
 <resources>
     <!-- App -->
     <string name="brand_name" translatable="false">Weather VN</string>
-
-    <!-- OpenWeather condition texts not in upstream common_weather_text_* -->
-    <string name="openweather_weather_text_sand">Sand</string>
-    <string name="openweather_weather_text_volcanic_ash">Volcanic ash</string>
 </resources>
