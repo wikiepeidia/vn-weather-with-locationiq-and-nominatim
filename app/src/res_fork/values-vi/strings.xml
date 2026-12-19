@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fork Vietnamese translation overrides (kept in res_fork to avoid upstream merge conflicts) -->
+
+    <!-- Critical placeholder & meaning fixes -->
+    <string name="ephemeris_dawn_at">Bình minh lúc %s</string>
+    <string name="ephemeris_dusk_at">Hoàng hôn lúc %s</string>
+    <string name="location_swipe_to_delete">Bạn có thể vuốt sang trái để xóa vị trí này</string>
+    <string name="dialog_permissions_location_background_content">Để cho phép làm mới thời tiết ở chế độ nền cho vị trí hiện tại gần đây nhất mà Android biết, bạn cần đặt quyền vị trí thành “Cho phép mọi lúc”. Nếu không, thời tiết sẽ được làm mới dựa trên tọa độ mới nhất được lấy khi mở ứng dụng, có thể đã lỗi thời.</string>
+    <string name="settings_modules_summary">Tiện ích, tiện ích thông báo, hình nền, chia sẻ dữ liệu với ứng dụng khác</string>
+    <string name="air_quality_pm10_full">Bụi có thể hít vào (&lt; %s)</string>
+    <string name="settings_weather_source_freenet_disclaimer">Bạn đang sử dụng phiên bản Freenet của ứng dụng. Hãy chuyển sang phiên bản Standard nếu bạn muốn sử dụng các dịch vụ mạng độc quyền.</string>
+
+    <!-- Capitalization fixes -->
+    <string name="visibility_good">Tốt</string>
+    <string name="widget_custom_subtitle_explanation">Bạn có thể nhập vào bất cứ thứ gì, nhưng hãy chú ý đến chiều dài của tin nhắn. Nếu bạn muốn trích dẫn dữ liệu thời tiết, hãy dùng $ để xem từ khóa tương ứng.\n\nVí dụ, “Thời tiết hiện tại là: $cw$.” sẽ được hiển thị như “Thời tiết hiện tại là: Trời trong.”.</string>
+    <string name="settings_source_default_value">Mặc định (không đổi)</string>
+    <string name="air_quality_so2_about">Về lưu huỳnh điôxít (%s)</string>
+    <string name="settings_appearance_dark_mode_locations_title">Chế độ tối theo vị trí</string>
+    <string name="dialog_time_picker_toggle_touch_input_voice">Chuyển sang chọn bằng chạm</string>
+    <string name="dialog_time_picker_toggle_text_input_voice">Chuyển sang nhập văn bản</string>
+    <string name="ephemeris">Mặt Trời &amp; Mặt Trăng</string>
+
+    <!-- Weather terminology & machine-translation fixes -->
+    <string name="notification_precipitation_continuing">Đang có mưa</string>
+    <string name="wind_direction_variable">Thay đổi</string>
+    <string name="common_weather_text_rain_showers">Mưa rào</string>
+    <string name="common_weather_text_mostly_clear">Ít mây</string>
+    <string name="common_weather_text_mostly_cloudy">Nhiều mây</string>
+    <string name="openmeteo_weather_text_depositing_rime_fog">Sương mù đóng băng</string>
+    <string name="weather_kind_haze">Mù khô</string>
+    <string name="air_quality_level_5_description">Sự ảnh hưởng tới sức khỏe sẽ được cảm nhận ngay lập tức bởi các nhóm nhạy cảm và nên tránh hoạt động ngoài trời. Những cá nhân khỏe mạnh có thể bị khó thở và kích thích cổ họng; nên ở trong nhà và dời lại các hoạt động ngoài trời.</string>
+    <string name="air_quality_level_6_description">Bất kỳ sự tiếp xúc nào với không khí, thậm chí chỉ trong vài phút, cũng có thể gây ảnh hưởng nghiêm trọng đến sức khỏe của mọi người. Tránh hoạt động ngoài trời.</string>
+    <string name="notification_style_native">Hệ thống</string>
+    <string name="about_dependencies">Thư viện phụ thuộc</string>
+    <string name="widget_clock_font_sans_serif_black">Sans Serif Siêu đậm</string>
+    <string name="widget_clock_font_sans_serif_light">Sans Serif Mảnh</string>
+    <string name="dialog_time_picker_input_time">Nhập thời gian</string>
+    <string name="temperature_normals">Nhiệt độ chuẩn</string>
+    <string name="temperature_normal_short">Chuẩn</string>
+    <string name="temperature_degree_day">Độ-ngày</string>
+    <string name="temperature_degree_day_cooling">Độ-ngày làm mát</string>
+    <string name="temperature_degree_day_heating">Độ-ngày sưởi ấm</string>
+    <string name="hko_weather_text_sunny_periods">Có lúc nắng</string>
+    <string name="hko_weather_text_sunny_periods_with_a_few_showers">Có lúc nắng kèm vài cơn mưa rào</string>
+    <string name="hko_warning_text_flooding_northern_nt">Thông báo đặc biệt về lũ lụt ở khu vực phía Bắc Tân Giới</string>
+
+    <!-- Typo & consistency fixes -->
+    <string name="jma_warning_text_heavy_rain_emergency">Cảnh báo đặc biệt mưa to</string>
+    <string name="jma_warning_text_storm_emergency">Cảnh báo đặc biệt gió bão dữ dội</string>
+    <string name="jma_warning_text_snowstorm_emergency">Cảnh báo đặc biệt bão tuyết</string>
+    <string name="jma_warning_text_heavy_snow_emergency">Cảnh báo đặc biệt tuyết nhiều</string>
+    <string name="jma_warning_text_high_wave_emergency">Cảnh báo đặc biệt sóng cao</string>
+    <string name="jma_warning_text_storm_surge_emergency">Cảnh báo đặc biệt triều cường</string>
+    <string name="ephemeris_about_set">Thời điểm lặn là khi toàn bộ Mặt Trời hoặc Mặt Trăng biến mất phía dưới đường chân trời.</string>
+    <string name="settings_debug_summary">Nhật ký sự cố</string>
+    <string name="settings_debug_dump_crash_logs_title">Chia sẻ nhật ký sự cố</string>
+    <string name="settings_debug_dump_crash_logs_summary">Lưu nhật ký lỗi vào một tệp để chia sẻ với nhà phát triển</string>
+    <string name="settings_debug_dump_crash_logs_saved">Nhật ký sự cố đã lưu</string>
+    <string name="notification_channel_crash_logs">Nhật ký sự cố</string>
+    <string name="hko_warning_text_fire_red_description">Cảnh báo nguy hiểm đỏ đã được ban hành và nguy cơ xảy ra hỏa hoạn ở mức cực kỳ nguy hiểm.</string>
+    <string name="weather_source_accu_preference_hours_1">1 giờ</string>
+    <string name="weather_source_accu_preference_hours_12">12 giờ</string>
+    <string name="weather_source_accu_preference_hours_24">24 giờ</string>
+
+    <!-- Missing visibility & pollen translations -->
+    <string name="visibility_scale">Thang tầm nhìn xa</string>
+    <string name="visibility_from_to_description">%1$s đến %2$s</string>
+    <string name="visibility_very_poor">Rất kém</string>
+    <string name="visibility_poor">Kém</string>
+    <string name="visibility_moderate">Trung bình</string>
+    <string name="visibility_clear">Rõ</string>
+    <string name="visibility_perfectly_clear">Rất rõ</string>
+    <string name="pollen_atriplex">Cây rau muối</string>
+    <string name="pollen_ulmus">Cây du</string>
+    <string name="pollen_urticaceae">Cây tầm ma / cỏ tường</string>
+</resources>

@@ -20,6 +20,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class OpenWeatherAirPollution(
-    val dt: Long,
-    val components: OpenWeatherAirPollutionComponents?,
+    val dt: Long? = null,
+    val components: OpenWeatherAirPollutionComponents? = null,
 )
