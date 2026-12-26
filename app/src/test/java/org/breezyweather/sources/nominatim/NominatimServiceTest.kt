@@ -469,7 +469,7 @@ class NominatimServiceTest {
             }
         """.trimIndent()
         val result = json.decodeFromString<NominatimLocationResult>(jsonStr)
-        result.placeId shouldBe 123456
+        result.placeId shouldBe 123456L
         result.lat shouldBe "21.0285"
         result.displayName shouldBe "Phường Hoàn Kiếm, Quận Hoàn Kiếm, Hà Nội, Việt Nam"
         result.address?.suburb shouldBe "Phường Hoàn Kiếm"
@@ -536,5 +536,33 @@ class NominatimServiceTest {
         NominatimService.initialCity(withTown, "FR") shouldBe "Town"
         val nameOnly = resultWith("Some Street", "\"country_code\": \"fr\"")
         NominatimService.initialCity(nameOnly, "FR") shouldBe null
+    }
+
+    @Test
+    fun `initialCity - blank Nominatim name becomes null instead of empty string`() {
+        val blankName = resultWith("", "\"country_code\": \"vn\", \"postcode\": \"17406\"")
+        NominatimService.initialCity(blankName, "VN") shouldBe null
+    }
+
+    @Test
+    fun `NominatimLocationResult - parses HTTP 200 error payload and 64-bit place_id safely`() {
+        val errorResult = json.decodeFromString<NominatimLocationResult>("""{"error":"Unable to geocode"}""")
+        errorResult.error shouldBe "Unable to geocode"
+        errorResult.address shouldBe null
+        errorResult.lat shouldBe null
+
+        val largeIdResult = json.decodeFromString<NominatimLocationResult>(
+            """{"place_id": 1234567890123, "lat": "20.8471313", "lon": "106.0841152", "address": {"locality": "Tỉnh Hưng Yên", "country_code": "vn"}}"""
+        )
+        largeIdResult.placeId shouldBe 1234567890123L
+        largeIdResult.address?.locality shouldBe "Tỉnh Hưng Yên"
+    }
+
+    @Test
+    fun `isVnProvinceName - matches provinces and centrally-governed cities only`() {
+        NominatimService.isVnProvinceName("Tỉnh Hưng Yên") shouldBe true
+        NominatimService.isVnProvinceName("Thành phố Hà Nội") shouldBe true
+        NominatimService.isVnProvinceName("Minh Khai") shouldBe false
+        NominatimService.isVnProvinceName(null) shouldBe false
     }
 }

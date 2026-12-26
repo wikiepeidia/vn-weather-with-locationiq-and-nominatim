@@ -522,6 +522,164 @@ class NominatimServiceFlowTest {
         result.district shouldBe "N"
     }
 
+    // ─── Hung Yen post-2025 admin reform & fallback stress tests (Issue #6) ─────
+
+    @Test
+    fun `hung yen - LocationIQ zoom=8 rescues motorway without calling Nominatim`() {
+        val motorwayZoom18 = """{
+            "place_id": "238569205", "lat": "20.8471313", "lon": "106.0841152",
+            "display_name": "Đường cao tốc Hà Nội - Hải Phòng, 17406, Việt Nam",
+            "address": {
+                "road": "Đường cao tốc Hà Nội - Hải Phòng",
+                "postcode": "17406", "country": "Việt Nam", "country_code": "vn"
+            }
+        }"""
+        val communeZoom8 = """{
+            "place_id": "238261850", "lat": "20.8690268", "lon": "106.1103528",
+            "display_name": "Xã Phạm Ngũ Lão, 17427, Việt Nam",
+            "address": {
+                "town": "Xã Phạm Ngũ Lão",
+                "postcode": "17427", "country": "Việt Nam", "country_code": "vn"
+            }
+        }"""
+        responder = { req ->
+            when {
+                req.isLocationIq() && req.url.queryParameter("zoom") == "8" -> 200 to communeZoom8
+                req.isLocationIq() -> 200 to motorwayZoom18
+                else -> 500 to "" // Nominatim unreachable (ISP reset)
+            }
+        }
+
+        val info = service().requestNearestLocation(context, 20.8471313, 106.0841152).blockingFirst().single()
+        info.city shouldBe "Xã Phạm Ngũ Lão"
+        requests.count { it.isNominatim() } shouldBe 0
+        requests.map { it.url.queryParameter("zoom") } shouldBe listOf(null, "8")
+    }
+
+    @Test
+    fun `hung yen - falls back to Nominatim zoom=8 when LocationIQ zoom=8 is stale or rate-limited`() {
+        val hyDirtyCases = listOf(
+            // Issue #6 exact coordinate: motorway with no ward or province at zoom=18
+            Triple(
+                """{"place_id":238569205,"lat":"20.8471313","lon":"106.0841152","name":"Đường cao tốc Hà Nội - Hải Phòng","display_name":"Đường cao tốc Hà Nội - Hải Phòng, 17406, Việt Nam","address":{"road":"Đường cao tốc Hà Nội - Hải Phòng","postcode":"17406","country":"Việt Nam","country_code":"vn"}}""",
+                """{"place_id":238261850,"lat":"20.8690268","lon":"106.1103528","name":"Xã Phạm Ngũ Lão","display_name":"Xã Phạm Ngũ Lão, 17427, Việt Nam","address":{"town":"Xã Phạm Ngũ Lão","postcode":"17427","country":"Việt Nam","country_code":"vn"}}""",
+                "Xã Phạm Ngũ Lão"
+            ),
+            // TP Hung Yen: suburb=Minh Khai + locality=Tỉnh Hưng Yên at zoom=18, Phường Phố Hiến at zoom=8
+            Triple(
+                """{"place_id":239480680,"lat":"20.6464","lon":"106.0511","name":"Tòa án nhân dân khu vực 1 - Hưng Yên","display_name":"Tòa án nhân dân khu vực 1 - Hưng Yên, 79, Đường Trưng Trắc, Tỉnh Hưng Yên, Minh Khai, 17123, Việt Nam","address":{"road":"Đường Trưng Trắc","locality":"Tỉnh Hưng Yên","suburb":"Minh Khai","postcode":"17123","country":"Việt Nam","country_code":"vn"}}""",
+                """{"place_id":239479900,"lat":"20.6625669","lon":"106.0584835","name":"Phường Phố Hiến","display_name":"Phường Phố Hiến, Hiến Nam, Liên Phương, 17123, Việt Nam","address":{"city":"Phường Phố Hiến","suburb":"Hiến Nam","village":"Liên Phương","postcode":"17123","country":"Việt Nam","country_code":"vn"}}""",
+                "Phường Phố Hiến"
+            ),
+            // Van Giang: village=D at zoom=18, Xã Văn Giang at zoom=8
+            Triple(
+                """{"place_id":236250875,"lat":"20.9333","lon":"105.9333","name":"","display_name":"D, 17656, Việt Nam","address":{"village":"D","postcode":"17656","country":"Việt Nam","country_code":"vn"}}""",
+                """{"place_id":238261901,"lat":"20.9330","lon":"105.9332","name":"Xã Văn Giang","display_name":"Xã Văn Giang, Đan Kim, 17656, Việt Nam","address":{"town":"Xã Văn Giang","postcode":"17656","country":"Việt Nam","country_code":"vn"}}""",
+                "Xã Văn Giang"
+            ),
+            // An Thi: postcode-only empty name at zoom=18, Xã Ân Thi at zoom=8
+            Triple(
+                """{"place_id":238838496,"lat":"20.8260","lon":"106.0910","name":"","display_name":"17406, Việt Nam","address":{"postcode":"17406","country":"Việt Nam","country_code":"vn"}}""",
+                """{"place_id":238838497,"lat":"20.8265","lon":"106.0905","name":"Xã Ân Thi","display_name":"Xã Ân Thi, 17406, Việt Nam","address":{"town":"Xã Ân Thi","postcode":"17406","country":"Việt Nam","country_code":"vn"}}""",
+                "Xã Ân Thi"
+            ),
+            // My Hao: Bần Yên Nhân at zoom=18, Xã Nguyễn Văn Linh at zoom=8
+            Triple(
+                """{"place_id":238813565,"lat":"20.9325","lon":"106.0567","name":"","display_name":"Bần Yên Nhân, Thuận Thành, Thanh Xã, 17519, Việt Nam","address":{"suburb":"Bần Yên Nhân","city":"Thuận Thành","village":"Thanh Xã","postcode":"17519","country":"Việt Nam","country_code":"vn"}}""",
+                """{"place_id":238813566,"lat":"20.9319","lon":"106.0566","name":"Xã Nguyễn Văn Linh","display_name":"Xã Nguyễn Văn Linh, Thuận Thành, Liêu Trung, 17707, Việt Nam","address":{"town":"Xã Nguyễn Văn Linh","postcode":"17707","country":"Việt Nam","country_code":"vn"}}""",
+                "Xã Nguyễn Văn Linh"
+            )
+        )
+
+        hyDirtyCases.forEach { (dirtyZoom18, cleanZoom8, expected) ->
+            // Case A: LocationIQ zoom=8 rate-limited (429) -> Nominatim zoom=8 rescues
+            requests.clear()
+            responder = { req ->
+                when {
+                    req.isLocationIq() && req.url.queryParameter("zoom") == "8" -> 429 to """{"error":"Rate Limited"}"""
+                    req.isLocationIq() -> 200 to dirtyZoom18
+                    req.isNominatim() && req.url.queryParameter("zoom") == "8" -> 200 to cleanZoom8
+                    else -> 200 to dirtyZoom18
+                }
+            }
+            withClue("LIQ 429 on zoom=8 -> Nominatim rescue ($expected)") {
+                reverse().single().city shouldBe expected
+                requests.last().isNominatim() shouldBe true
+                requests.last().url.queryParameter("zoom") shouldBe "8"
+            }
+
+            // Case B: LocationIQ fails completely (401) -> Nominatim default is dirty -> Nominatim zoom=8 rescues
+            requests.clear()
+            responder = { req ->
+                when {
+                    req.isLocationIq() -> 401 to ""
+                    req.isNominatim() && req.url.queryParameter("zoom") == "8" -> 200 to cleanZoom8
+                    else -> 200 to dirtyZoom18
+                }
+            }
+            withClue("LIQ 401 -> Nominatim default+zoom=8 rescue ($expected)") {
+                reverse().single().city shouldBe expected
+            }
+
+            // Case C: No LocationIQ key (Nominatim-only) -> Nominatim default is dirty -> Nominatim zoom=8 rescues
+            requests.clear()
+            responder = { req ->
+                if (req.url.queryParameter("zoom") == "8") 200 to cleanZoom8 else 200 to dirtyZoom18
+            }
+            withClue("Nominatim-only zoom=8 rescue ($expected)") {
+                reverse(instance = null).single().city shouldBe expected
+            }
+        }
+    }
+
+    @Test
+    fun `reverse - HTTP 200 Unable to geocode falls back cleanly instead of throwing parse error`() {
+        val unable = """{"error":"Unable to geocode"}"""
+        // LocationIQ returns HTTP 200 error -> falls back to Nominatim
+        answer(locationIq = 200 to unable, nominatim = 200 to place("Xã Phạm Ngũ Lão, Việt Nam"))
+        reverse().single().city shouldBe "Xã Phạm Ngũ Lão"
+
+        // Both return HTTP 200 error -> throws InvalidLocationException (not SerializationException)
+        answer(locationIq = 200 to unable, nominatim = 200 to unable)
+        val thrown = runCatching { reverse() }.exceptionOrNull()
+        (thrown is InvalidLocationException || thrown?.cause is InvalidLocationException) shouldBe true
+
+        // Nominatim-only returns HTTP 200 error -> throws InvalidLocationException
+        answer(nominatim = 200 to unable)
+        val nomThrown = runCatching { reverse(instance = null) }.exceptionOrNull()
+        (nomThrown is InvalidLocationException || nomThrown?.cause is InvalidLocationException) shouldBe true
+    }
+
+    @Test
+    fun `hung yen - locality province populates admin1 and empty LocationIQ search falls back to Nominatim`() {
+        // Hung Yen province uses address.locality instead of address.state
+        answer(
+            locationIq = 200 to """{
+                "place_id": "239480680", "lat": "20.6464", "lon": "106.0511",
+                "display_name": "Phường Phố Hiến, Tỉnh Hưng Yên, Việt Nam",
+                "address": {"locality": "Tỉnh Hưng Yên", "country": "Việt Nam", "country_code": "vn"}
+            }"""
+        )
+        val info = reverse().single()
+        info.city shouldBe "Phường Phố Hiến"
+        info.admin1 shouldBe "Tỉnh Hưng Yên"
+
+        // LocationIQ search returns empty [] -> falls back to Nominatim
+        requests.clear()
+        answer(
+            locationIq = 200 to "[]",
+            nominatim = 200 to """[{
+                "place_id": 239334499, "lat": "20.6063637", "lon": "106.2841969",
+                "display_name": "Tỉnh Hưng Yên, Việt Nam",
+                "address": {"locality": "Tỉnh Hưng Yên", "country": "Việt Nam", "country_code": "vn"}
+            }]"""
+        )
+        val searchResult = search().single()
+        searchResult.city shouldBe "Tỉnh Hưng Yên"
+        searchResult.admin1 shouldBe "Tỉnh Hưng Yên"
+        requests.last().isNominatim() shouldBe true
+    }
+
     // ─── Real LocationIQ responses, recorded with the owner's key ────────────────
 
     private val recorded by lazy {
