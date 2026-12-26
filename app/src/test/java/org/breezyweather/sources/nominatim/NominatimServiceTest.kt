@@ -385,6 +385,14 @@ class NominatimServiceTest {
         result shouldBe emptyList()
     }
 
+    @Test
+    fun `mergeVnResults - rejects non-VN Nominatim result even when city text starts with VN prefix`() {
+        val liqInfo = addressOf("Đường biên giới", countryCode = "vn")
+        val nonVnNomInfo = addressOf("Phường Biên Giới", countryCode = "kh")
+        NominatimService.mergeVnResults(liqInfo, listOf(nonVnNomInfo)) shouldBe listOf(liqInfo)
+        NominatimService.mergeVnResults(null, listOf(nonVnNomInfo)) shouldBe emptyList()
+    }
+
     // ─── TEST-03: NominatimAddress JSON deserialization ───────────────────────────
 
     @Test
@@ -542,6 +550,36 @@ class NominatimServiceTest {
     fun `initialCity - blank Nominatim name becomes null instead of empty string`() {
         val blankName = resultWith("", "\"country_code\": \"vn\", \"postcode\": \"17406\"")
         NominatimService.initialCity(blankName, "VN") shouldBe null
+    }
+
+    @Test
+    fun `initialCity - Vietnam drops road-only top-level name (composed or NFD) but keeps structured admin match`() {
+        val nfdRoad = java.text.Normalizer.normalize("Xã Đàn", java.text.Normalizer.Form.NFD)
+
+        val composedRoadOnly = resultWith(
+            "Xã Đàn",
+            """"country_code": "vn", "road": "Xã Đàn", "city": "Hà Nội""""
+        )
+        NominatimService.initialCity(composedRoadOnly, "VN") shouldBe null
+
+        val decomposedRoadOnly = resultWith(
+            nfdRoad,
+            """"country_code": "vn", "road": "Xã Đàn", "city": "Hà Nội""""
+        )
+        NominatimService.initialCity(decomposedRoadOnly, "VN") shouldBe null
+
+        // Backed by a structured administrative field (town or suburb) -> preserved even if road shares the name
+        val backedByTown = resultWith(
+            nfdRoad,
+            """"country_code": "vn", "road": "Xã Đàn", "town": "Xã Đàn""""
+        )
+        NominatimService.initialCity(backedByTown, "VN") shouldBe "Xã Đàn"
+
+        val backedBySuburb = resultWith(
+            nfdRoad,
+            """"country_code": "vn", "road": "Xã Đàn", "suburb": "Xã Đàn""""
+        )
+        NominatimService.initialCity(backedBySuburb, "VN") shouldBe nfdRoad
     }
 
     @Test

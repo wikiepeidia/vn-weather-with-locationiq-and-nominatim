@@ -274,6 +274,72 @@ class NominatimServiceFlowTest {
         )
         reverse().single().city shouldBe "Phường Kim Liên"
 
+        // Nominatim-only road result with BOTH top-level `name` (composed or NFD-decomposed) and `address.road`
+        // must NOT block zoom=8 ward rescue
+        val decomposedRoad = java.text.Normalizer.normalize("Xã Đàn", java.text.Normalizer.Form.NFD)
+        listOf("Xã Đàn", decomposedRoad).forEach { roadName ->
+            requests.clear()
+            val roadDefaultZoom = """{
+                "place_id": 236800001, "lat": "21.0168", "lon": "105.8339",
+                "name": ${JsonPrimitive(roadName)},
+                "display_name": ${JsonPrimitive("$roadName, Quận Đống Đa, Hà Nội, Việt Nam")},
+                "address": {"road": "Xã Đàn", "city": "Hà Nội", "country": "Việt Nam", "country_code": "vn"}
+            }"""
+            val wardZoom8 = place("Phường Kim Liên, Hà Nội", address = """"suburb": "Phường Kim Liên", "city": "Hà Nội"""")
+            responder = { req ->
+                if (req.url.queryParameter("zoom") == "8") 200 to wardZoom8 else 200 to roadDefaultZoom
+            }
+            withClue("Nominatim-only road rescue (name=$roadName)") {
+                reverse(instance = null).single().city shouldBe "Phường Kim Liên"
+                requests.map { it.url.queryParameter("zoom") } shouldBe listOf(null, "8")
+                requests.last().header("Accept-Language") shouldBe "vi"
+            }
+        }
+
+        // Candidate backed by a structured admin field (e.g. suburb/town) matching address.road IS preserved
+        requests.clear()
+        val adminBackedRoad = """{
+            "place_id": 236800002, "lat": "21.0168", "lon": "105.8339",
+            "name": ${JsonPrimitive(decomposedRoad)},
+            "display_name": ${JsonPrimitive("$decomposedRoad, Hà Nội, Việt Nam")},
+            "address": {"road": "Xã Đàn", "suburb": "Xã Đàn", "city": "Hà Nội", "country": "Việt Nam", "country_code": "vn"}
+        }"""
+        answer(nominatim = 200 to adminBackedRoad)
+        reverse(instance = null).single().city shouldBe decomposedRoad
+        requests.map { it.url.queryParameter("zoom") } shouldBe listOf(null)
+
+        // Matching road + hamlet keeps the innermost hamlet commune instead of falling back to an earlier ward
+        requests.clear()
+        answer(
+            locationIq = 200 to place(
+                "Phường Cũ, Xã Hậu, Hà Nội",
+                address = """"road": "Xã Hậu", "hamlet": "Xã Hậu", "city": "Hà Nội""""
+            )
+        )
+        reverse().single().city shouldBe "Xã Hậu"
+        requests.count { it.isNominatim() } shouldBe 0
+
+        // Cross-border zoom=8 responses from another country must NOT overwrite a VN LocationIQ result
+        // or inject a foreign province into admin1
+        requests.clear()
+        val dirtyBorderVn = place("Đường biên giới, Việt Nam", address = """"road": "Đường biên giới"""")
+        val foreignZoom8 = place(
+            "Xã Biên Giới, Foreign Province",
+            countryCode = "kh",
+            address = """"town": "Xã Biên Giới", "state": "Foreign Province""""
+        )
+        responder = { req ->
+            when {
+                req.isLocationIq() && req.url.queryParameter("zoom") == "8" -> 200 to foreignZoom8
+                req.isLocationIq() -> 200 to dirtyBorderVn
+                req.isNominatim() && req.url.queryParameter("zoom") == "8" -> 200 to foreignZoom8
+                else -> 200 to place("Unknown, Foreign Province", countryCode = "kh")
+            }
+        }
+        val borderResult = reverse().single()
+        borderResult.countryCode shouldBe "vn"
+        borderResult.admin1 shouldBe null
+
         // Decomposed NFD Unicode is normalized to NFC and matched cleanly
         val decomposed = java.text.Normalizer.normalize("Phường Sài Gòn", java.text.Normalizer.Form.NFD)
         NominatimService.isCleanVnCity(decomposed) shouldBe true
