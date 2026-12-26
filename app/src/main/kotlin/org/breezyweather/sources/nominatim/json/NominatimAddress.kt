@@ -57,6 +57,7 @@ data class NominatimAddress(
     val allotments: String? = null,
     val quarter: String? = null,
     val locality: String? = null,
+    val road: String? = null,
 
     // ISO levels
     @SerialName("ISO3166-2-lvl3") val isoLvl3: String? = null,

@@ -248,16 +248,103 @@ class NominatimServiceFlowTest {
     }
 
     @Test
-    fun `known limits - pinned so any change in behaviour is noticed`() {
-        // A road named Xa lộ reads as a commune when no real ward follows it, which blocks the rescue
-        answer(locationIq = 200 to place("Xa lộ Hà Nội, Thành phố Thủ Đức"), nominatim = 200 to place("Phường X, TP"))
-        reverse().single().city shouldBe "Xa lộ Hà Nội"
+    fun `xa lo, xa cang, road-name lookalikes and decomposed Unicode are handled cleanly`() {
+        // Expressway / bus terminal names starting with "Xa " must NOT block zoom=8 / Nominatim rescue
+        listOf(
+            "Xa lộ Hà Nội, Thành phố Thủ Đức, Thành phố Hồ Chí Minh",
+            "Xa lo Ha Noi, Thanh pho Thu Duc, Thanh pho Ho Chi Minh",
+            "Xa cảng Miền Tây, Quận Bình Tân, Thành phố Hồ Chí Minh",
+            "Xa cang Mien Tay, Ho Chi Minh City",
+        ).forEach { lookalike ->
+            requests.clear()
+            withClue(lookalike) {
+                answer(
+                    locationIq = 200 to place(lookalike),
+                    nominatim = 200 to place("Phường Bình Trưng, Thành phố Hồ Chí Minh")
+                )
+                reverse().single().city shouldBe "Phường Bình Trưng"
+            }
+        }
+
+        // A road literally named "Xã Đàn" (when address.road matches and no admin field matches) must NOT block rescue
+        requests.clear()
+        answer(
+            locationIq = 200 to place("Xã Đàn, Quận Đống Đa, Hà Nội", address = """"road": "Xã Đàn""""),
+            nominatim = 200 to place("Phường Kim Liên, Hà Nội")
+        )
+        reverse().single().city shouldBe "Phường Kim Liên"
+
+        // Nominatim-only road result with BOTH top-level `name` (composed or NFD-decomposed) and `address.road`
+        // must NOT block zoom=8 ward rescue
+        val decomposedRoad = java.text.Normalizer.normalize("Xã Đàn", java.text.Normalizer.Form.NFD)
+        listOf("Xã Đàn", decomposedRoad).forEach { roadName ->
+            requests.clear()
+            val roadDefaultZoom = """{
+                "place_id": 236800001, "lat": "21.0168", "lon": "105.8339",
+                "name": ${JsonPrimitive(roadName)},
+                "display_name": ${JsonPrimitive("$roadName, Quận Đống Đa, Hà Nội, Việt Nam")},
+                "address": {"road": "Xã Đàn", "city": "Hà Nội", "country": "Việt Nam", "country_code": "vn"}
+            }"""
+            val wardZoom8 = place("Phường Kim Liên, Hà Nội", address = """"suburb": "Phường Kim Liên", "city": "Hà Nội"""")
+            responder = { req ->
+                if (req.url.queryParameter("zoom") == "8") 200 to wardZoom8 else 200 to roadDefaultZoom
+            }
+            withClue("Nominatim-only road rescue (name=$roadName)") {
+                reverse(instance = null).single().city shouldBe "Phường Kim Liên"
+                requests.map { it.url.queryParameter("zoom") } shouldBe listOf(null, "8")
+                requests.last().header("Accept-Language") shouldBe "vi"
+            }
+        }
+
+        // Candidate backed by a structured admin field (e.g. suburb/town) matching address.road IS preserved
+        requests.clear()
+        val adminBackedRoad = """{
+            "place_id": 236800002, "lat": "21.0168", "lon": "105.8339",
+            "name": ${JsonPrimitive(decomposedRoad)},
+            "display_name": ${JsonPrimitive("$decomposedRoad, Hà Nội, Việt Nam")},
+            "address": {"road": "Xã Đàn", "suburb": "Xã Đàn", "city": "Hà Nội", "country": "Việt Nam", "country_code": "vn"}
+        }"""
+        answer(nominatim = 200 to adminBackedRoad)
+        reverse(instance = null).single().city shouldBe decomposedRoad
+        requests.map { it.url.queryParameter("zoom") } shouldBe listOf(null)
+
+        // Matching road + hamlet keeps the innermost hamlet commune instead of falling back to an earlier ward
+        requests.clear()
+        answer(
+            locationIq = 200 to place(
+                "Phường Cũ, Xã Hậu, Hà Nội",
+                address = """"road": "Xã Hậu", "hamlet": "Xã Hậu", "city": "Hà Nội""""
+            )
+        )
+        reverse().single().city shouldBe "Xã Hậu"
         requests.count { it.isNominatim() } shouldBe 0
 
-        // Decomposed Unicode is not matched; the services send composed text
+        // Cross-border zoom=8 responses from another country must NOT overwrite a VN LocationIQ result
+        // or inject a foreign province into admin1
+        requests.clear()
+        val dirtyBorderVn = place("Đường biên giới, Việt Nam", address = """"road": "Đường biên giới"""")
+        val foreignZoom8 = place(
+            "Xã Biên Giới, Foreign Province",
+            countryCode = "kh",
+            address = """"town": "Xã Biên Giới", "state": "Foreign Province""""
+        )
+        responder = { req ->
+            when {
+                req.isLocationIq() && req.url.queryParameter("zoom") == "8" -> 200 to foreignZoom8
+                req.isLocationIq() -> 200 to dirtyBorderVn
+                req.isNominatim() && req.url.queryParameter("zoom") == "8" -> 200 to foreignZoom8
+                else -> 200 to place("Unknown, Foreign Province", countryCode = "kh")
+            }
+        }
+        val borderResult = reverse().single()
+        borderResult.countryCode shouldBe "vn"
+        borderResult.admin1 shouldBe null
+
+        // Decomposed NFD Unicode is normalized to NFC and matched cleanly
         val decomposed = java.text.Normalizer.normalize("Phường Sài Gòn", java.text.Normalizer.Form.NFD)
-        answer(locationIq = 200 to place("$decomposed, TP"))
-        NominatimService.isCleanVnCity(decomposed) shouldBe false
+        NominatimService.isCleanVnCity(decomposed) shouldBe true
+        answer(locationIq = 200 to place("$decomposed, Thành phố Hồ Chí Minh"))
+        reverse().single().city shouldBe decomposed
     }
 
     @Test
@@ -678,6 +765,141 @@ class NominatimServiceFlowTest {
         searchResult.city shouldBe "Tỉnh Hưng Yên"
         searchResult.admin1 shouldBe "Tỉnh Hưng Yên"
         requests.last().isNominatim() shouldBe true
+    }
+
+    @Test
+    fun `ultra stress - nested POI + multiple wards + abolished cities normalize identically on LocationIQ and Nominatim`() {
+        val cases = listOf(
+            // People's Committee of Ward A, Ward B, Commune C, City X -> Commune C
+            "Ủy ban nhân dân Phường A, Phường B, Xã C, Thành phố X, Việt Nam" to "Xã C",
+            "Trụ sở UBND Phường 1, Phường Bến Nghé, Phường Sài Gòn, Thành phố Thủ Đức, Thành phố Hồ Chí Minh, 71006, Việt Nam" to "Phường Sài Gòn",
+            // Ward B, City C, City D (abolished Thu Duc City + Saigon) -> Ward B
+            "Phường B, Thành phố C, Thành phố D, Việt Nam" to "Phường B",
+            "Phường Bình Trưng, Thành phố Thủ Đức, Thành phố Hồ Chí Minh, 71322, Việt Nam" to "Phường Bình Trưng",
+            "Phường Tăng Nhơn Phú, Thành phố Thủ Đức, Thành phố Hồ Chí Minh, Việt Nam" to "Phường Tăng Nhơn Phú",
+            "Phường An Khánh, Thành phố Thủ Đức, Thành phố Hồ Chí Minh, Việt Nam" to "Phường An Khánh",
+            "Phường Long Bình, Thành phố Thủ Đức, Thành phố Hồ Chí Minh, Việt Nam" to "Phường Long Bình",
+            // Old commune + new ward (Lang Son real case)
+            "Xã Mai Pha, Phường Đông Kinh, Thành phố Lạng Sơn, Tỉnh Lạng Sơn, Việt Nam" to "Phường Đông Kinh",
+            // Old ward + new special zone
+            "Phường Dương Đông, Đặc khu Phú Quốc, Tỉnh An Giang, Việt Nam" to "Đặc khu Phú Quốc",
+            // Duplicate wards & messy whitespace/punctuation
+            "  Phường An Lạc , Phường An Lạc ， Thành phố Hồ Chí Minh " to "Phường An Lạc",
+        )
+
+        cases.forEach { (displayName, expected) ->
+            // 1. LocationIQ shape (quoted place_id, no top-level name)
+            val liqJson = """{
+                "place_id": "257073100", "lat": "10.7765867", "lon": "106.7009177",
+                "display_name": ${JsonPrimitive(displayName)},
+                "address": { "city": "Thành phố Thủ Đức", "state": "Thành phố Hồ Chí Minh", "country": "Việt Nam", "country_code": "vn" }
+            }"""
+            // 2. Nominatim jsonv2 shape (numeric place_id, noisy top-level POI name)
+            val nomJson = """{
+                "place_id": 257073100, "name": "Trụ sở Ủy ban Nhân dân", "lat": "10.7765867", "lon": "106.7009177",
+                "display_name": ${JsonPrimitive(displayName)},
+                "address": { "city": "Thành phố Thủ Đức", "state": "Thành phố Hồ Chí Minh", "country": "Việt Nam", "country_code": "vn" }
+            }"""
+
+            withClue("LIQ vs NOM parity: $displayName") {
+                answer(locationIq = 200 to liqJson)
+                val liqOut = reverse().single()
+
+                answer(locationIq = 401 to "", nominatim = 200 to nomJson)
+                val nomFallbackOut = reverse().single()
+
+                answer(nominatim = 200 to nomJson)
+                val nomOnlyOut = reverse(instance = null).single()
+
+                liqOut.city shouldBe expected
+                nomFallbackOut.city shouldBe expected
+                nomOnlyOut.city shouldBe expected
+                liqOut.district shouldBe null
+                nomFallbackOut.district shouldBe null
+                nomOnlyOut.district shouldBe null
+            }
+        }
+    }
+
+    @Test
+    fun `ultra stress - English device locale rescues Vietnam wards using Accept-Language vi on zoom=8`() {
+        every { any<Context>().currentLocale } returns Locale.US
+
+        val enDirtyCases = listOf(
+            Triple(
+                """{"place_id":"257073100","lat":"10.7766","lon":"106.7009","display_name":"Ho Chi Minh City Hall, 86, Le Thanh Ton Street, Khu phố 3, Saigon, Ho Chi Minh City, 71006, Vietnam","address":{"suburb":"Saigon","city":"Ho Chi Minh City","country":"Vietnam","country_code":"vn"}}""",
+                """{"place_id":"257073101","lat":"10.7766","lon":"106.7009","display_name":"Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam","address":{"suburb":"Phường Sài Gòn","city":"Thành phố Hồ Chí Minh","country":"Việt Nam","country_code":"vn"}}""",
+                "Phường Sài Gòn"
+            ),
+            Triple(
+                """{"place_id":"238569205","lat":"20.8471","lon":"106.0841","display_name":"Hanoi - Haiphong Expressway, 17406, Vietnam","address":{"road":"Hanoi - Haiphong Expressway","country":"Vietnam","country_code":"vn"}}""",
+                """{"place_id":"238261850","lat":"20.8690","lon":"106.1104","display_name":"Xã Phạm Ngũ Lão, 17427, Việt Nam","address":{"town":"Xã Phạm Ngũ Lão","country":"Việt Nam","country_code":"vn"}}""",
+                "Xã Phạm Ngũ Lão"
+            ),
+            Triple(
+                """{"place_id":"236833751","lat":"21.0468","lon":"105.7982","display_name":"Nghia Do village, Nghia Do Ward, Hà Nội, 11307, Vietnam","address":{"suburb":"Nghia Do Ward","city":"Hà Nội","country":"Vietnam","country_code":"vn"}}""",
+                """{"place_id":"236833752","lat":"21.0468","lon":"105.7982","display_name":"Phường Nghĩa Đô, Hà Nội, 11307, Việt Nam","address":{"suburb":"Phường Nghĩa Đô","city":"Hà Nội","country":"Việt Nam","country_code":"vn"}}""",
+                "Phường Nghĩa Đô"
+            ),
+            Triple(
+                """{"place_id":"254972604","lat":"10.2898","lon":"103.9839","display_name":"Khu Tượng Cửa Dương, Phú Quốc, An Giang Province, 92516, Vietnam","address":{"quarter":"Khu Tượng Cửa Dương","city":"Phú Quốc","country":"Vietnam","country_code":"vn"}}""",
+                """{"place_id":"254972605","lat":"10.2898","lon":"103.9839","display_name":"Đặc khu Phú Quốc, Tỉnh An Giang, 92516, Việt Nam","address":{"city":"Đặc khu Phú Quốc","state":"Tỉnh An Giang","country":"Việt Nam","country_code":"vn"}}""",
+                "Đặc khu Phú Quốc"
+            ),
+        )
+
+        enDirtyCases.forEach { (enDirty, viZoom8, expected) ->
+            // 1. LocationIQ rescues via zoom=8 with Accept-Language: vi
+            requests.clear()
+            responder = { req ->
+                if (req.isLocationIq() && req.url.queryParameter("zoom") == "8" && req.header("Accept-Language") == "vi") {
+                    200 to viZoom8
+                } else if (req.isLocationIq()) {
+                    200 to enDirty
+                } else {
+                    500 to ""
+                }
+            }
+            withClue("EN locale LIQ zoom=8+vi rescue ($expected)") {
+                reverse().single().city shouldBe expected
+                requests.count { it.isNominatim() } shouldBe 0
+            }
+
+            // 2. Nominatim-only rescues via zoom=8 with Accept-Language: vi
+            requests.clear()
+            responder = { req ->
+                if (req.url.queryParameter("zoom") == "8" && req.header("Accept-Language") == "vi") {
+                    200 to viZoom8
+                } else {
+                    200 to enDirty
+                }
+            }
+            withClue("EN locale Nominatim-only zoom=8+vi rescue ($expected)") {
+                reverse(instance = null).single().city shouldBe expected
+            }
+        }
+    }
+
+    @Test
+    fun `ultra stress - hostile and malformed JSON payloads never crash the parser`() {
+        val hostilePayloads = listOf(
+            """{}""",
+            """{"address":{}}""",
+            """{"address":{"country_code":""}}""",
+            """{"place_id":999999999999,"lat":"NaN","lon":"inf","display_name":",,, , ","address":{"country_code":"vn"}}""",
+            """{"display_name":"","name":"   ","address":{"country":"Việt Nam","country_code":"vn"}}""",
+            """{"error":"Unable to geocode"}""",
+        )
+
+        hostilePayloads.forEach { payload ->
+            withClue("Hostile payload: $payload") {
+                answer(
+                    locationIq = 200 to payload,
+                    nominatim = 200 to place("Phường Sài Gòn, Thành phố Hồ Chí Minh")
+                )
+                reverse().single().city shouldBe "Phường Sài Gòn"
+            }
+        }
     }
 
     // ─── Real LocationIQ responses, recorded with the owner's key ────────────────

@@ -43,6 +43,8 @@ import retrofit2.HttpException
 import retrofit2.Retrofit
 import java.io.IOException
 import java.net.URI
+import java.text.Normalizer
+import java.util.Locale
 import java.util.regex.Pattern
 import javax.inject.Inject
 import javax.inject.Named
@@ -232,7 +234,9 @@ class NominatimService @Inject constructor(
                     // 2. If LocationIQ zoom=8 still has no clean ward or fails, fall back to Nominatim at zoom=8 (then default zoom).
                     requestLocationIqWithEndpointFallback(locationIqBaseUrls) { _, api ->
                         api.getReverseLocation(
-                            acceptLanguage = acceptLanguage,
+                            // Force Vietnamese so non-VN device locales (e.g. en-US returning "Phạm Ngũ Lão Commune" /
+                            // "Saigon" / "Nghia Do Ward") still resolve canonical Phường / Xã / Đặc khu names
+                            acceptLanguage = VN_RESCUE_ACCEPT_LANGUAGE,
                             userAgent = userAgent,
                             lat = latitude,
                             lon = longitude,
@@ -262,20 +266,25 @@ class NominatimService @Inject constructor(
                             )
                             Observable.just(listOf(liqZoomInfo!!))
                         } else {
-                            val bestLiqInfo = if (liqInfo != null && liqInfo.admin1.isNullOrEmpty() && !liqZoomInfo?.admin1.isNullOrEmpty()) {
-                                liqInfo.copy(admin1 = liqZoomInfo!!.admin1)
+                            val bestLiqInfo = if (
+                                liqInfo != null &&
+                                liqInfo.admin1.isNullOrEmpty() &&
+                                liqZoomInfo?.countryCode?.equals("vn", ignoreCase = true) == true &&
+                                !liqZoomInfo.admin1.isNullOrEmpty()
+                            ) {
+                                liqInfo.copy(admin1 = liqZoomInfo.admin1)
                             } else {
                                 liqInfo
                             }
                             fetchNominatimVnRescue(
                                 nomApi = nomApi,
-                                acceptLanguage = acceptLanguage,
                                 userAgent = userAgent,
                                 latitude = latitude,
                                 longitude = longitude
                             ).map { nomList ->
                                 val nomInfo = nomList.firstOrNull()
-                                val rescued = isCleanVnCity(nomInfo?.city)
+                                val rescued = nomInfo?.countryCode?.equals("vn", ignoreCase = true) == true &&
+                                    isCleanVnCity(nomInfo.city)
                                 if (rescued) {
                                     // GIGL-01: [GiggleRescue] log — Nominatim superseded dirty LIQ result
                                     Log.d(
@@ -382,7 +391,7 @@ class NominatimService @Inject constructor(
             } else {
                 fetchNominatimReverse(
                     nomApi = nomApi,
-                    acceptLanguage = acceptLanguage,
+                    acceptLanguage = VN_RESCUE_ACCEPT_LANGUAGE,
                     userAgent = userAgent,
                     latitude = latitude,
                     longitude = longitude,
@@ -414,14 +423,13 @@ class NominatimService @Inject constructor(
      */
     private fun fetchNominatimVnRescue(
         nomApi: NominatimApi,
-        acceptLanguage: String,
         userAgent: String,
         latitude: Double,
         longitude: Double,
     ): Observable<List<LocationAddressInfo>> {
         return fetchNominatimReverse(
             nomApi = nomApi,
-            acceptLanguage = acceptLanguage,
+            acceptLanguage = VN_RESCUE_ACCEPT_LANGUAGE,
             userAgent = userAgent,
             latitude = latitude,
             longitude = longitude,
@@ -435,7 +443,7 @@ class NominatimService @Inject constructor(
                     Observable.just(listOf(zoomInfo))
                 else -> fetchNominatimReverse(
                     nomApi = nomApi,
-                    acceptLanguage = acceptLanguage,
+                    acceptLanguage = VN_RESCUE_ACCEPT_LANGUAGE,
                     userAgent = userAgent,
                     latitude = latitude,
                     longitude = longitude,
@@ -472,7 +480,11 @@ class NominatimService @Inject constructor(
                 var vnCityResolved = false
                 if (!displayName.isNullOrEmpty()) {
                     val parts = displayName.split(COMMA_SPLIT_REGEX).map { it.trim() }
-                    val cleanPart = pickBestVietnamSubProvincePart(parts)
+                    val cleanPart = pickBestVietnamSubProvincePart(
+                        parts = parts,
+                        road = locationResult.address.road,
+                        adminValues = vnAdminValues(locationResult.address)
+                    )
                     if (cleanPart != null) {
                         city = cleanPart
                         district = null
@@ -482,14 +494,14 @@ class NominatimService @Inject constructor(
 
                 if (!vnCityResolved) {
                     // 2. Structured fields fallback (suburb/hamlet/quarter) when regex finds nothing
-                    val structuredCity = locationResult.address?.suburb
-                        ?: locationResult.address?.hamlet
-                        ?: locationResult.address?.quarter
+                    val structuredCity = locationResult.address.suburb?.takeIf { it.isNotBlank() }
+                        ?: locationResult.address.hamlet?.takeIf { it.isNotBlank() }
+                        ?: locationResult.address.quarter?.takeIf { it.isNotBlank() }
                     if (structuredCity != null) {
                         city = structuredCity
                         district = null
                     }
-                    // Regex failure + no structured field → city stays as address.town ?: locationResult.name
+                    // Regex failure + no structured field → city stays as address.town ?: non-road locationResult.name
                     // Cross-validation in requestNearestLocation will attempt rescue via the other API
                 }
             }
@@ -514,8 +526,11 @@ class NominatimService @Inject constructor(
         }
     }
 
-    private fun pickBestVietnamSubProvincePart(parts: List<String>): String? =
-        Companion.pickBestVietnamSubProvincePart(parts)
+    private fun pickBestVietnamSubProvincePart(
+        parts: List<String>,
+        road: String? = null,
+        adminValues: Set<String> = emptySet(),
+    ): String? = Companion.pickBestVietnamSubProvincePart(parts, road, adminValues)
 
     private fun isCleanVnCity(city: String?): Boolean =
         Companion.isCleanVnCity(city)
@@ -774,6 +789,7 @@ class NominatimService @Inject constructor(
         // even when roads (rank=26), POIs (rank=30), villages (rank=19), or legacy city nodes (rank=16)
         // are unlinked from their parent boundary (as observed across Hung Yen province).
         internal const val VN_ADMIN_ZOOM = 8
+        internal const val VN_RESCUE_ACCEPT_LANGUAGE = "vi"
 
         internal enum class LocationIqKeyState {
             MISSING,
@@ -862,8 +878,16 @@ class NominatimService @Inject constructor(
                     ?: address?.town?.takeIf { it.isNotBlank() }
                     ?: address?.city?.takeIf { it.isNotBlank() }
             }
-            return address?.town?.takeIf { it.isNotBlank() }
-                ?: result.name?.takeIf { it.isNotBlank() }
+            val town = address?.town?.takeIf { it.isNotBlank() }
+            if (town != null) return town
+            val name = result.name?.takeIf { it.isNotBlank() } ?: return null
+            // Do not let a road-only top-level name (e.g. Nominatim name="Xã Đàn" matching address.road,
+            // composed or NFD-decomposed, with no backing structured admin field) masquerade as a ward
+            // and suppress zoom=8 rescue.
+            if (address != null && isRoadOnlyVnToken(name, address.road, vnAdminValues(address))) {
+                return null
+            }
+            return name
         }
 
         internal fun initialDistrict(address: NominatimAddress, countryCode: String): String? {
@@ -946,36 +970,81 @@ class NominatimService @Inject constructor(
             return (listOf(primary) + fallbackEndpoints).distinct()
         }
 
-        // VN sub-province regex: matches strings strictly starting with Phường/Xã/Đặc Khu prefix
-        // Internal so unit tests can reference it directly
+        // VN sub-province regex: matches strings strictly starting with Phường/Xã/Đặc Khu prefix.
+        // Excludes unaccented road/terminal lookalikes ("Xa lộ ...", "Xa cảng ...").
+        // Internal so unit tests can reference it directly.
         internal val vnSubProvinceRegex: Pattern =
-            Pattern.compile("(?iu)^(?:xã|phường|đặc\\s*khu|xa|phuong|dac\\s*khu)\\s+.*")
+            Pattern.compile(
+                "(?iu)^(?:xã|phường|đặc\\s*khu|xa(?!\\s+(?:lộ|lo|cảng|cang)(?:\\s|$))|phuong|dac\\s*khu)\\s+.*"
+            )
 
         private val vnProvinceRegex: Pattern =
             Pattern.compile("(?iu)^(?:tỉnh|thành\\s*phố|tinh|thanh\\s*pho)\\s+.*")
 
+        private fun normalizeVnToken(value: String): String =
+            Normalizer.normalize(value.trim(), Normalizer.Form.NFC)
+
+        internal fun vnAdminValues(address: NominatimAddress): Set<String> =
+            listOfNotNull(
+                address.suburb,
+                address.town,
+                address.city,
+                address.cityDistrict,
+                address.district,
+                address.borough,
+                address.subdivision,
+                address.county,
+                address.municipality,
+                address.village,
+                address.quarter,
+                address.hamlet
+            ).mapNotNull { value ->
+                value.takeIf { it.isNotBlank() }?.let { normalizeVnToken(it).lowercase(Locale.ROOT) }
+            }.toSet()
+
+        internal fun isRoadOnlyVnToken(
+            candidate: String?,
+            road: String?,
+            adminValues: Set<String> = emptySet(),
+        ): Boolean {
+            val normalizedCandidate = candidate?.takeIf { it.isNotBlank() }
+                ?.let { normalizeVnToken(it).lowercase(Locale.ROOT) } ?: return false
+            val normalizedRoad = road?.takeIf { it.isNotBlank() }
+                ?.let { normalizeVnToken(it).lowercase(Locale.ROOT) } ?: return false
+            return normalizedCandidate == normalizedRoad && normalizedCandidate !in adminValues
+        }
+
         internal fun isVnProvinceName(value: String?): Boolean {
             if (value.isNullOrBlank()) return false
-            return vnProvinceRegex.matcher(value.trim()).matches()
+            return vnProvinceRegex.matcher(normalizeVnToken(value)).matches()
         }
 
         /**
          * Returns the best VN sub-province name from a list of display_name parts.
          * Always picks the LAST matching Phường/Xã/Đặc khu token so that when multiple
-         * administrative-level terms appear (e.g. "Đặc khu B, Phường A") the most
-         * specific innermost ward wins regardless of API source.
+         * administrative-level terms appear (e.g. "Ủy ban nhân dân Phường A, Phường B, Xã C, TP X")
+         * the real post-2025 ward/commune wins regardless of API source.
+         * Skips parts that match [road] without appearing in [adminValues] (e.g. street "Xã Đàn").
          */
         internal fun pickBestVietnamSubProvincePart(
             parts: List<String>,
-        ): String? = parts.lastOrNull { part -> vnSubProvinceRegex.matcher(part).matches() }
+            road: String? = null,
+            adminValues: Set<String> = emptySet(),
+        ): String? {
+            return parts.lastOrNull { part ->
+                val normalized = normalizeVnToken(part)
+                vnSubProvinceRegex.matcher(normalized).matches() &&
+                    !isRoadOnlyVnToken(normalized, road, adminValues)
+            }
+        }
 
         /**
-         * Returns true if [city] strictly starts with a Phường/Xã/Đặc khu prefix.
+         * Returns true if [city] strictly starts with a Phường/Xã/Đặc khu prefix (NFC-normalized).
          * Used to decide whether a LocationIQ or Nominatim result is "clean" for VN addresses.
          */
         internal fun isCleanVnCity(city: String?): Boolean {
-            if (city.isNullOrEmpty()) return false
-            return vnSubProvinceRegex.matcher(city).matches()
+            if (city.isNullOrBlank()) return false
+            return vnSubProvinceRegex.matcher(normalizeVnToken(city)).matches()
         }
 
         /**
@@ -997,9 +1066,10 @@ class NominatimService @Inject constructor(
         ): List<LocationAddressInfo> {
             val nomInfo = nomList.firstOrNull()
             return when {
-                isCleanVnCity(nomInfo?.city) -> nomList         // Nominatim rescued
-                liqInfo != null              -> listOf(liqInfo) // Both dirty — LIQ last resort
-                else                         -> emptyList()
+                nomInfo?.countryCode?.equals("vn", ignoreCase = true) == true &&
+                    isCleanVnCity(nomInfo.city) -> nomList         // Nominatim rescued
+                liqInfo != null                 -> listOf(liqInfo) // Both dirty or cross-border — LIQ last resort
+                else                            -> emptyList()
             }
         }
     }
