@@ -95,7 +95,7 @@ class NominatimService @Inject constructor(
         val locationIqBaseUrls = getEffectiveLocationIqBaseUrlCandidates()
         val nominatimBaseUrl = resolveNominatimBaseUrl(configuredInstance)
 
-        val nominatimSearchFallback: () -> Observable<List<NominatimLocationResult>> = {
+        val nominatimSearchFallback: () -> Observable<List<LocationAddressInfo>> = {
             val api = client.baseUrl(nominatimBaseUrl).build().create(NominatimApi::class.java)
             api.searchLocations(
                 acceptLanguage = context.currentLocale.toLanguageTag(),
@@ -103,10 +103,10 @@ class NominatimService @Inject constructor(
                 q = query,
                 limit = 20,
                 key = null
-            )
+            ).map(::convertSearchResults)
         }
 
-        val searchRequest: Observable<List<NominatimLocationResult>> = if (key != null) {
+        return if (key != null) {
             requestLocationIqWithEndpointFallback(locationIqBaseUrls) { _, api ->
                 api.searchLocations(
                     acceptLanguage = context.currentLocale.toLanguageTag(),
@@ -117,6 +117,19 @@ class NominatimService @Inject constructor(
                     format = "json",
                     key = key
                 )
+            }.map(::convertSearchResults).flatMap { results ->
+                if (results.isEmpty()) {
+                    Log.d(
+                        "NominatimService",
+                        "LocationIQ search returned no usable results for '$query'; falling back to Nominatim"
+                    )
+                    nominatimSearchFallback().onErrorReturn { e ->
+                        Log.d("NominatimService", "Nominatim search fallback error: ${e.message}")
+                        emptyList()
+                    }
+                } else {
+                    Observable.just(results)
+                }
             }.onErrorResumeNext { error: Throwable ->
                 val reason = classifyLocationIqFailureReason(error)
                 Log.d(
@@ -128,16 +141,21 @@ class NominatimService @Inject constructor(
         } else {
             nominatimSearchFallback()
         }
+    }
 
-        return searchRequest.map { results ->
-            results.mapNotNull { result ->
-                convertLocation(result)?.let { info ->
-                    // LocationIQ sends no top-level name, so a city-level result (Hà Nội) would be unlabelled
-                    if (info.city.isNullOrEmpty() && info.district.isNullOrEmpty()) {
-                        info.copy(city = result.address?.city ?: result.address?.state)
-                    } else {
-                        info
-                    }
+    private fun convertSearchResults(results: List<NominatimLocationResult>): List<LocationAddressInfo> {
+        return results.mapNotNull { result ->
+            convertLocation(result)?.let { info ->
+                // LocationIQ sends no top-level name, so a city/province-level result (Hà Nội, Tỉnh Hưng Yên)
+                // would be unlabelled
+                if (info.city.isNullOrEmpty() && info.district.isNullOrEmpty()) {
+                    info.copy(
+                        city = result.address?.city
+                            ?: result.address?.state
+                            ?: result.address?.locality
+                    )
+                } else {
+                    info
                 }
             }
         }
@@ -166,6 +184,9 @@ class NominatimService @Inject constructor(
                 )
         }
 
+        val acceptLanguage = context.currentLocale.toLanguageTag()
+        val userAgent = BreezyWeather.instance.userAgent
+
         if (key != null) {
             // REL-03: Nominatim client explicitly separated from LocationIQ retry clients
             val nomApi = client
@@ -173,28 +194,24 @@ class NominatimService @Inject constructor(
                 .build()
                 .create(NominatimApi::class.java)
 
-            // PERF-01/02: Deferred Nominatim fetch — only subscribed when LocationIQ result is dirty or fails
-            val nominatimFetch: Observable<List<LocationAddressInfo>> = nomApi.getReverseLocation(
-                acceptLanguage = context.currentLocale.toLanguageTag(),
-                userAgent = BreezyWeather.instance.userAgent,
-                lat = latitude,
-                lon = longitude,
-                format = "jsonv2",
-                key = null
-            ).map { result ->
-                convertLocation(result, isLocationIQSource = false)?.let { listOf(it) } ?: emptyList()
-            }.onErrorReturn { e ->
-                // REL-02: log Nominatim failures for diagnosability
-                Log.d("NominatimService", "Nominatim reverse geocoding error: ${e.message}")
-                emptyList()
-            }
+            // PERF-01/02: Deferred Nominatim fetch — only subscribed when LocationIQ result is dirty, non-VN, or fails
+            val nominatimFallback: Observable<List<LocationAddressInfo>> = fetchNominatimWithVnZoomRescue(
+                nomApi = nomApi,
+                acceptLanguage = acceptLanguage,
+                userAgent = userAgent,
+                latitude = latitude,
+                longitude = longitude,
+                swallowPrimaryError = true
+            )
 
             return requestLocationIqWithEndpointFallback(locationIqBaseUrls) { _, api ->
                 api.getReverseLocation(
-                    acceptLanguage = context.currentLocale.toLanguageTag(),
-                    userAgent = BreezyWeather.instance.userAgent,
+                    acceptLanguage = acceptLanguage,
+                    userAgent = userAgent,
                     lat = latitude,
                     lon = longitude,
+                    layer = null,
+                    zoom = null,
                     format = "json",
                     key = key
                 )
@@ -203,26 +220,73 @@ class NominatimService @Inject constructor(
                 val isVN = liqInfo?.countryCode?.equals("vn", ignoreCase = true) == true
 
                 if (!isVN) {
-                    // No ward concept here, so Nominatim is asked as with a VN result that has no ward.
-                    // Its upstream-mapped answer wins; LocationIQ keeps the address alive if it has none.
-                    nominatimFetch.map { nomList -> mergeOtherCountryResults(liqInfo, nomList) }
+                    // No ward concept here (or LocationIQ returned an unusable/empty response), so ask Nominatim.
+                    // Abroad its upstream-mapped answer wins; LocationIQ keeps the address alive if it has none.
+                    nominatimFallback.map { nomList -> mergeOtherCountryResults(liqInfo, nomList) }
                 } else if (isCleanVnCity(liqInfo?.city)) {
                     // Clean VN — LocationIQ result is authoritative; Nominatim never called
                     Observable.just(listOf(liqInfo!!))
                 } else {
-                    // VN but dirty — lazy-fetch Nominatim for potential rescue
-                    nominatimFetch.map { nomList ->
-                        val nomInfo = nomList.firstOrNull()
-                        val rescued = isCleanVnCity(nomInfo?.city)
-                        if (rescued) {
-                            // GIGL-01: [GiggleRescue] log — Nominatim superseded dirty LIQ result
+                    // VN but dirty at default zoom (e.g. unlinked roads/villages after 2025 VN admin reform in Hung Yen).
+                    // 1. Prioritize LocationIQ at admin_level=6 zoom (zoom=8) so ISP blocks on openstreetmap.org don't break lookup.
+                    // 2. If LocationIQ zoom=8 still has no clean ward or fails, fall back to Nominatim at zoom=8 (then default zoom).
+                    requestLocationIqWithEndpointFallback(locationIqBaseUrls) { _, api ->
+                        api.getReverseLocation(
+                            acceptLanguage = acceptLanguage,
+                            userAgent = userAgent,
+                            lat = latitude,
+                            lon = longitude,
+                            layer = null,
+                            zoom = VN_ADMIN_ZOOM,
+                            format = "json",
+                            key = key
+                        )
+                    }.map { zoomResult ->
+                        listOfNotNull(convertLocation(zoomResult, isLocationIQSource = true))
+                    }.onErrorReturn { e ->
+                        val reason = classifyLocationIqFailureReason(e)
+                        Log.d(
+                            "NominatimService",
+                            "LocationIQ VN admin-zoom retry failed [$reason] detail=${e.message ?: e::class.java.simpleName}"
+                        )
+                        emptyList()
+                    }.flatMap { liqZoomList ->
+                        val liqZoomInfo = liqZoomList.firstOrNull()
+                        val isCleanZoomVn = liqZoomInfo?.countryCode?.equals("vn", ignoreCase = true) == true &&
+                            isCleanVnCity(liqZoomInfo.city)
+                        if (isCleanZoomVn) {
                             Log.d(
                                 "NominatimService",
-                                "[GiggleRescue] Nominatim rescued address for " +
-                                    "[$latitude,$longitude]: was '${liqInfo?.city}', now '${nomInfo?.city}'"
+                                "[VnAdminZoom] LocationIQ zoom=$VN_ADMIN_ZOOM rescued address for " +
+                                    "[$latitude,$longitude]: was '${liqInfo?.city}', now '${liqZoomInfo?.city}'"
                             )
+                            Observable.just(listOf(liqZoomInfo!!))
+                        } else {
+                            val bestLiqInfo = if (liqInfo != null && liqInfo.admin1.isNullOrEmpty() && !liqZoomInfo?.admin1.isNullOrEmpty()) {
+                                liqInfo.copy(admin1 = liqZoomInfo!!.admin1)
+                            } else {
+                                liqInfo
+                            }
+                            fetchNominatimVnRescue(
+                                nomApi = nomApi,
+                                acceptLanguage = acceptLanguage,
+                                userAgent = userAgent,
+                                latitude = latitude,
+                                longitude = longitude
+                            ).map { nomList ->
+                                val nomInfo = nomList.firstOrNull()
+                                val rescued = isCleanVnCity(nomInfo?.city)
+                                if (rescued) {
+                                    // GIGL-01: [GiggleRescue] log — Nominatim superseded dirty LIQ result
+                                    Log.d(
+                                        "NominatimService",
+                                        "[GiggleRescue] Nominatim rescued address for " +
+                                            "[$latitude,$longitude]: was '${bestLiqInfo?.city}', now '${nomInfo?.city}'"
+                                    )
+                                }
+                                mergeVnResults(bestLiqInfo, nomList)
+                            }
                         }
-                        mergeVnResults(liqInfo, nomList)
                     }
                 }
             }.onErrorResumeNext { e: Throwable ->
@@ -232,7 +296,7 @@ class NominatimService @Inject constructor(
                     "NominatimService",
                     "LocationIQ reverse failure [$reason] endpoints=${locationIqBaseUrls.joinToString()} detail=${e.message ?: e::class.java.simpleName}"
                 )
-                nominatimFetch
+                nominatimFallback
             }.map { result ->
                 if (result.isEmpty()) throw InvalidLocationException()
                 result
@@ -241,18 +305,152 @@ class NominatimService @Inject constructor(
             val url = resolveNominatimBaseUrl(configuredInstance)
             val api = client.baseUrl(url).build().create(NominatimApi::class.java)
 
-            return api.getReverseLocation(
-                acceptLanguage = context.currentLocale.toLanguageTag(),
-                userAgent = BreezyWeather.instance.userAgent,
-                lat = latitude,
-                lon = longitude,
-                format = "jsonv2",
-                key = null
+            return fetchNominatimWithVnZoomRescue(
+                nomApi = api,
+                acceptLanguage = acceptLanguage,
+                userAgent = userAgent,
+                latitude = latitude,
+                longitude = longitude,
+                swallowPrimaryError = false
             ).map { result ->
-                if (result.address?.countryCode == null || result.address.countryCode.isEmpty()) {
-                    throw InvalidLocationException()
+                if (result.isEmpty()) throw InvalidLocationException()
+                result
+            }
+        }
+    }
+
+    private fun fetchNominatimReverse(
+        nomApi: NominatimApi,
+        acceptLanguage: String,
+        userAgent: String,
+        latitude: Double,
+        longitude: Double,
+        zoom: Int?,
+        swallowError: Boolean,
+    ): Observable<List<LocationAddressInfo>> {
+        val call = nomApi.getReverseLocation(
+            acceptLanguage = acceptLanguage,
+            userAgent = userAgent,
+            lat = latitude,
+            lon = longitude,
+            zoom = zoom,
+            format = "jsonv2",
+            key = null
+        ).map { result ->
+            convertLocation(result, isLocationIQSource = false)?.let { listOf(it) } ?: emptyList()
+        }
+        return if (swallowError) {
+            call.onErrorReturn { e ->
+                // REL-02: log Nominatim failures for diagnosability
+                Log.d("NominatimService", "Nominatim reverse geocoding error (zoom=$zoom): ${e.message}")
+                emptyList()
+            }
+        } else {
+            call
+        }
+    }
+
+    /**
+     * Queries Nominatim at default zoom first (preserving full detail abroad and clean VN wards in 1 request).
+     * If the result is in Vietnam without a clean ward/commune/special-zone token (e.g. Hung Yen roads/villages
+     * unlinked from post-2025 admin_level=6 boundaries), retries once at [VN_ADMIN_ZOOM] (zoom=8).
+     */
+    private fun fetchNominatimWithVnZoomRescue(
+        nomApi: NominatimApi,
+        acceptLanguage: String,
+        userAgent: String,
+        latitude: Double,
+        longitude: Double,
+        swallowPrimaryError: Boolean,
+    ): Observable<List<LocationAddressInfo>> {
+        return fetchNominatimReverse(
+            nomApi = nomApi,
+            acceptLanguage = acceptLanguage,
+            userAgent = userAgent,
+            latitude = latitude,
+            longitude = longitude,
+            zoom = null,
+            swallowError = swallowPrimaryError
+        ).flatMap { defaultList ->
+            val defaultInfo = defaultList.firstOrNull()
+            val needsVnAdminZoom = defaultInfo != null &&
+                defaultInfo.countryCode.equals("vn", ignoreCase = true) &&
+                !isCleanVnCity(defaultInfo.city)
+
+            if (!needsVnAdminZoom) {
+                Observable.just(defaultList)
+            } else {
+                fetchNominatimReverse(
+                    nomApi = nomApi,
+                    acceptLanguage = acceptLanguage,
+                    userAgent = userAgent,
+                    latitude = latitude,
+                    longitude = longitude,
+                    zoom = VN_ADMIN_ZOOM,
+                    swallowError = true
+                ).map { zoomList ->
+                    val zoomInfo = zoomList.firstOrNull()
+                    if (zoomInfo?.countryCode?.equals("vn", ignoreCase = true) == true &&
+                        isCleanVnCity(zoomInfo.city)
+                    ) {
+                        Log.d(
+                            "NominatimService",
+                            "[VnAdminZoom] Nominatim zoom=$VN_ADMIN_ZOOM rescued address for " +
+                                "[$latitude,$longitude]: was '${defaultInfo?.city}', now '${zoomInfo.city}'"
+                        )
+                        listOf(zoomInfo)
+                    } else {
+                        defaultList
+                    }
                 }
-                listOf(convertLocation(result, isLocationIQSource = false)!!)
+            }
+        }
+    }
+
+    /**
+     * Nominatim rescue when we already know the coordinate is in Vietnam and LocationIQ found no clean ward.
+     * Queries [VN_ADMIN_ZOOM] (zoom=8) directly to hit admin_level=6 boundaries in 1 call; only tries default
+     * zoom if zoom=8 returned a valid HTTP 200 non-clean VN response (e.g. legacy admin_level=8 ward).
+     */
+    private fun fetchNominatimVnRescue(
+        nomApi: NominatimApi,
+        acceptLanguage: String,
+        userAgent: String,
+        latitude: Double,
+        longitude: Double,
+    ): Observable<List<LocationAddressInfo>> {
+        return fetchNominatimReverse(
+            nomApi = nomApi,
+            acceptLanguage = acceptLanguage,
+            userAgent = userAgent,
+            latitude = latitude,
+            longitude = longitude,
+            zoom = VN_ADMIN_ZOOM,
+            swallowError = true
+        ).flatMap { zoomList ->
+            val zoomInfo = zoomList.firstOrNull()
+            when {
+                zoomInfo == null -> Observable.just(emptyList())
+                zoomInfo.countryCode.equals("vn", ignoreCase = true) && isCleanVnCity(zoomInfo.city) ->
+                    Observable.just(listOf(zoomInfo))
+                else -> fetchNominatimReverse(
+                    nomApi = nomApi,
+                    acceptLanguage = acceptLanguage,
+                    userAgent = userAgent,
+                    latitude = latitude,
+                    longitude = longitude,
+                    zoom = null,
+                    swallowError = true
+                ).map { defaultList ->
+                    val defaultInfo = defaultList.firstOrNull()
+                    if (defaultInfo?.countryCode?.equals("vn", ignoreCase = true) == true &&
+                        isCleanVnCity(defaultInfo.city)
+                    ) {
+                        listOf(defaultInfo)
+                    } else {
+                        zoomList
+                    }
+                }
             }
         }
     }
@@ -297,11 +495,14 @@ class NominatimService @Inject constructor(
             }
 
             LocationAddressInfo(
-                latitude = locationResult.lat.toDoubleOrNull(),
-                longitude = locationResult.lon.toDoubleOrNull(),
+                latitude = locationResult.lat?.toDoubleOrNull(),
+                longitude = locationResult.lon?.toDoubleOrNull(),
                 country = locationResult.address.country,
                 countryCode = countryCode,
-                admin1 = locationResult.address.state,
+                admin1 = locationResult.address.state
+                    ?: locationResult.address.locality?.takeIf {
+                        countryCode.equals("vn", ignoreCase = true) && isVnProvinceName(it)
+                    },
                 admin1Code = getAdmin1CodeForCountry(locationResult.address, countryCode),
                 admin2 = locationResult.address.county,
                 admin2Code = getAdmin2CodeForCountry(locationResult.address, countryCode),
@@ -568,6 +769,11 @@ class NominatimService @Inject constructor(
         private const val LOCATIONIQ_US_BASE_URL = "https://us1.locationiq.com/v1/"
         private const val LOCATIONIQ_BASE_URL_PREF_KEY = "locationiq_base_url"
         private val LOCATIONIQ_DEPRECATED_HOSTS = setOf("ap1.locationiq.com")
+        // Post-2025 VN wards/communes/special zones are admin_level=6 (Nominatim place_rank=12).
+        // zoom=8 caps lookup at place_rank<=12, hitting the admin_level=6 boundary polygon directly
+        // even when roads (rank=26), POIs (rank=30), villages (rank=19), or legacy city nodes (rank=16)
+        // are unlinked from their parent boundary (as observed across Hung Yen province).
+        internal const val VN_ADMIN_ZOOM = 8
 
         internal enum class LocationIqKeyState {
             MISSING,
@@ -652,9 +858,12 @@ class NominatimService @Inject constructor(
         internal fun initialCity(result: NominatimLocationResult, countryCode: String): String? {
             val address = result.address
             if (!countryCode.equals("vn", ignoreCase = true)) {
-                return address?.village ?: address?.town ?: address?.city
+                return address?.village?.takeIf { it.isNotBlank() }
+                    ?: address?.town?.takeIf { it.isNotBlank() }
+                    ?: address?.city?.takeIf { it.isNotBlank() }
             }
-            return address?.town ?: result.name
+            return address?.town?.takeIf { it.isNotBlank() }
+                ?: result.name?.takeIf { it.isNotBlank() }
         }
 
         internal fun initialDistrict(address: NominatimAddress, countryCode: String): String? {
@@ -741,6 +950,14 @@ class NominatimService @Inject constructor(
         // Internal so unit tests can reference it directly
         internal val vnSubProvinceRegex: Pattern =
             Pattern.compile("(?iu)^(?:xã|phường|đặc\\s*khu|xa|phuong|dac\\s*khu)\\s+.*")
+
+        private val vnProvinceRegex: Pattern =
+            Pattern.compile("(?iu)^(?:tỉnh|thành\\s*phố|tinh|thanh\\s*pho)\\s+.*")
+
+        internal fun isVnProvinceName(value: String?): Boolean {
+            if (value.isNullOrBlank()) return false
+            return vnProvinceRegex.matcher(value.trim()).matches()
+        }
 
         /**
          * Returns the best VN sub-province name from a list of display_name parts.

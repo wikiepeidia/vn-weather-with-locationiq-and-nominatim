@@ -25,43 +25,44 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class NominatimAddress(
     // Country
-    val country: String?,
-    @SerialName("country_code") val countryCode: String?,
+    val country: String? = null,
+    @SerialName("country_code") val countryCode: String? = null,
 
     // Admin1
-    val state: String?,
+    val state: String? = null,
 
     // Admin2
-    val county: String?,
+    val county: String? = null,
 
     // Admin3
-    val municipality: String?,
+    val municipality: String? = null,
 
     // Admin4
-    val village: String?,
-    val town: String?,
-    val city: String?,
+    val village: String? = null,
+    val town: String? = null,
+    val city: String? = null,
 
     // Admin5
-    @SerialName("city_district") val cityDistrict: String?,
-    val district: String?,
-    val borough: String?,
-    val suburb: String?,
-    val subdivision: String?,
+    @SerialName("city_district") val cityDistrict: String? = null,
+    val district: String? = null,
+    val borough: String? = null,
+    val suburb: String? = null,
+    val subdivision: String? = null,
 
-    val hamlet: String?,
-    val croft: String?,
-    @SerialName("isolated_dwelling") val isolatedDwelling: String?,
+    val hamlet: String? = null,
+    val croft: String? = null,
+    @SerialName("isolated_dwelling") val isolatedDwelling: String? = null,
 
-    val neighbourhood: String?,
-    val allotments: String?,
-    val quarter: String?,
+    val neighbourhood: String? = null,
+    val allotments: String? = null,
+    val quarter: String? = null,
+    val locality: String? = null,
 
     // ISO levels
-    @SerialName("ISO3166-2-lvl3") val isoLvl3: String?,
-    @SerialName("ISO3166-2-lvl4") val isoLvl4: String?,
-    @SerialName("ISO3166-2-lvl5") val isoLvl5: String?,
-    @SerialName("ISO3166-2-lvl6") val isoLvl6: String?,
-    @SerialName("ISO3166-2-lvl8") val isoLvl8: String?,
-    @SerialName("ISO3166-2-lvl15") val isoLvl15: String?,
+    @SerialName("ISO3166-2-lvl3") val isoLvl3: String? = null,
+    @SerialName("ISO3166-2-lvl4") val isoLvl4: String? = null,
+    @SerialName("ISO3166-2-lvl5") val isoLvl5: String? = null,
+    @SerialName("ISO3166-2-lvl6") val isoLvl6: String? = null,
+    @SerialName("ISO3166-2-lvl8") val isoLvl8: String? = null,
+    @SerialName("ISO3166-2-lvl15") val isoLvl15: String? = null,
 )
